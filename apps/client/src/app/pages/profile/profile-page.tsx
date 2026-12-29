@@ -39,11 +39,13 @@ import { useNotification } from '../../components/notifications/notification-pro
 import { isNil, omitBy } from 'lodash';
 import { formatDate } from '@teams2/dateutils';
 import { ListRow2 } from '../../components/list-row';
+import { useIsMobile } from '../../utils/use-is-mobile';
 import { ButtonRow } from '../../components/button-row';
 
 export function ProfilePage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
   const { notify } = useNotification();
   const { isAdmin, isUser, xOut, isSuperAdmin, user } = useAppUser();
   const [fetchUser, { data, loading, refetch, error }] = useLazyQuery<
@@ -206,10 +208,10 @@ export function ProfilePage() {
                   {teamData.map((t) => (
                     <ListRow2
                       key={t.id}
-                      columns="1fr 150px 150px"
+                      columns={isMobile ? 'minmax(0, 1fr)' : '1fr 150px 150px'}
                       onClick={() => navigate(appPath.team(t.id))}
                       align="center"
-                      height="50px"
+                      height={isMobile ? { min: '50px' } : '50px'}
                       pad={{ horizontal: 'small' }}
                     >
                       <Text>{t.name}</Text>

@@ -4,6 +4,7 @@ import styled from 'styled-components';
 import { ProgramListFragmentFragment } from '../../../_generated/graphql';
 import { getColor } from '../../../theme';
 import { MD } from '../../../components/md';
+import { useIsMobile } from '../../../utils/use-is-mobile';
 
 interface ProgramTileProps {
   program: ProgramListFragmentFragment;
@@ -22,6 +23,7 @@ const Container = styled(Box)`
 
 export function ProgramTile(props: ProgramTileProps) {
   const { program, onClick, selected, disabled, showNotice } = props;
+  const isMobile = useIsMobile();
   const border: BorderType = selected ? { color: getColor('brand'), size: 'large' } : {};
 
   let maxColor = undefined;
@@ -39,7 +41,7 @@ export function ProgramTile(props: ProgramTileProps) {
       <Box direction="row" gap="small" pad="small" align="center">
         <Box width="50px" height={{ min: '50px' }} background={program.color ?? 'light-5'} />
         <Box width="100%">
-          <Box direction="row" justify="between">
+          <Box direction={isMobile ? 'column' : 'row'} justify="between">
             <Text size="large">{program.name}</Text>
             {disabled && (
               <Text color="status-warning">Do tohto programu sa už nemôžete prihlásiť.</Text>
