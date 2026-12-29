@@ -2,6 +2,7 @@ import { BaseDataSource } from './_base.datasource';
 import { fireAndForget } from '../../utils/fire-and-forget';
 import { ObjectId } from 'mongodb';
 import {
+  NewRecord,
   eventRepository,
   ProgramData,
   programRepository,
@@ -60,7 +61,7 @@ export class ProgramDataSource extends BaseDataSource {
   async createProgram(input: CreateProgramInput): Promise<ProgramPayload> {
     await this.userGuard.require('Create program', this.userGuard.isAdmin());
 
-    const u: ProgramData = {
+    const u: NewRecord<ProgramData> = {
       ...input,
       managersIds: [],
       teamRegSequence: 1,

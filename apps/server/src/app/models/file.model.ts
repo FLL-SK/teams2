@@ -5,7 +5,7 @@ import { FileType } from '../_generated/graphql';
 const Types = Schema.Types;
 
 export interface FileData {
-  _id?: ObjectId;
+  _id: ObjectId;
   type: FileType;
   ref: string; // programId or eventId
   name: string; // file name visible to user
@@ -15,7 +15,7 @@ export interface FileData {
   updatedOn: Date;
 }
 
-export type FileDocument = (Document<unknown, unknown, FileData> & FileData) | null;
+export type FileDocument = Document<unknown, unknown, FileData> & FileData;
 
 export interface FileModel extends Model<FileData> {
   clean(): Promise<DeleteResult>; // remove all docs from repo

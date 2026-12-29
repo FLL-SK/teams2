@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import { InvoiceItem } from '../_generated/graphql';
-import { AddressData, InvoiceItemData } from '../models';
+import { NewRecord, AddressData, InvoiceItemData } from '../models';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Invoice = any;
@@ -47,7 +47,7 @@ export class InvoicingAPI {
     name: string,
     billTo: AddressData,
     shipTo: AddressData | undefined,
-    items: InvoiceItemData[],
+    items: NewRecord<InvoiceItemData>[],
     note: string,
     issuedBy: InvoiceIssuedBy,
   ) {

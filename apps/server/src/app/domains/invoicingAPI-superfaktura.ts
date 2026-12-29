@@ -8,7 +8,7 @@ import {
   InvoicingAPI,
 } from './invoicingAPI';
 import { getServerConfig } from '../../server-config';
-import { AddressData, InvoiceItemData } from '../models';
+import { NewRecord, AddressData, InvoiceItemData } from '../models';
 
 import axios from 'axios';
 
@@ -34,7 +34,7 @@ export class InvoicingAPISuperfaktura extends InvoicingAPI {
     name: string,
     billTo: AddressData,
     shipTo: AddressData | undefined,
-    items: InvoiceItemData[],
+    items: NewRecord<InvoiceItemData>[],
     note: string,
     issuedBy: InvoiceIssuedBy,
   ): SFInvoice {

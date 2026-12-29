@@ -11,3 +11,4 @@ export * from './note.model';
 export * from './settings.model';
 export * from './order.model';
 export * from './pricelist.model';
+export * from './new-record';

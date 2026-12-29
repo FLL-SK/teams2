@@ -1,7 +1,7 @@
-import { TagData, tagRepository, teamRepository } from '../../models';
+import { NewRecord, TagData, tagRepository, teamRepository } from '../../models';
 import { logger } from '@teams2/logger';
 
-type TestSeedData = TagData & { teams: string[] };
+type TestSeedData = NewRecord<TagData> & { teams: string[] };
 
 export const seedTestTagsData: TestSeedData[] = [
   { label: 'Nový tím', color: 'TC1', teams: ['Team1'] },

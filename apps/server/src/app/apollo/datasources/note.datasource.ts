@@ -1,5 +1,5 @@
 import { BaseDataSource } from './_base.datasource';
-import { NoteData, noteRepository } from '../../models';
+import { NewRecord, NoteData, noteRepository } from '../../models';
 import { Note, NoteCreateInput, NoteType, NoteUpdateInput } from '../../_generated/graphql';
 import { NoteMapper } from '../mappers';
 import { ObjectId } from 'mongodb';
@@ -32,7 +32,7 @@ export class NoteDataSource extends BaseDataSource {
     await this.userGuard.require('Create note', this.userGuard.isAdmin());
 
     const createdBy = this.context.user._id;
-    const n: NoteData = { ...input, createdOn: new Date(), createdBy };
+    const n: NewRecord<NoteData> = { ...input, createdOn: new Date(), createdBy };
     const note = await noteRepository.create(n);
     return NoteMapper.toNote(note);
   }

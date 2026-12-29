@@ -1,4 +1,5 @@
 import {
+  NewRecord,
   EventData,
   eventRepository,
   InvoiceItemData,
@@ -9,12 +10,12 @@ import {
 import { addDays } from 'date-fns';
 import { logger } from '@teams2/logger';
 
-type TestSeedData = Omit<EventData, 'programId'> & {
+type TestSeedData = Omit<NewRecord<EventData>, 'programId'> & {
   managers?: string[];
   teams?: string[];
   program: string;
   dateOffset?: number;
-  invoiceItems: InvoiceItemData[];
+  invoiceItems: NewRecord<InvoiceItemData>[];
 };
 
 export const seedTestEventData: TestSeedData[] = [
@@ -70,7 +71,7 @@ export async function seedTestEvents() {
 
     const dt = d.dateOffset ? addDays(new Date(), d.dateOffset) : undefined;
 
-    const e: EventData = {
+    const e: NewRecord<EventData> = {
       name: d.name,
       managersIds: d.managersIds,
       programId: p._id,

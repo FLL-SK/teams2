@@ -1,5 +1,10 @@
 import { BaseDataSource } from './_base.datasource';
-import { InvoiceItemData, invoiceItemRepository, registrationRepository } from '../../models';
+import {
+  NewRecord,
+  InvoiceItemData,
+  invoiceItemRepository,
+  registrationRepository,
+} from '../../models';
 import { InvoiceItem, InvoiceItemInput, InvoiceItemType } from '../../_generated/graphql';
 import { InvoiceItemMapper } from '../mappers';
 import { ObjectId } from 'mongodb';
@@ -52,11 +57,11 @@ export class InvoiceItemDataSource extends BaseDataSource {
   async createInvoiceItem(
     type: InvoiceItemType,
     refId: ObjectId,
-    item: InvoiceItemData,
+    item: NewRecord<InvoiceItemData>,
   ): Promise<InvoiceItem> {
     await this.userGuard.require('Create invoice item', this.userGuard.isAdmin());
 
-    const ii: InvoiceItemData = { ...item };
+    const ii: NewRecord<InvoiceItemData> = { ...item };
     switch (type) {
       case 'event':
         ii.eventId = refId;

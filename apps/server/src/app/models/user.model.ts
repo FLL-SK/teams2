@@ -5,28 +5,28 @@ import { hashPassword } from '../utils/hash-password';
 const Types = Schema.Types;
 
 export interface UserData {
-  _id?: ObjectId;
+  _id: ObjectId;
   name?: string; // deprecated
   username: string;
   firstName: string;
   lastName: string;
   phone?: string;
   createdOn: Date;
-  deletedOn?: Date;
-  deletedBy?: ObjectId;
+  deletedOn?: Date | null;
+  deletedBy?: ObjectId | null;
   password: string;
   isAdmin?: boolean;
   isSuperAdmin?: boolean;
-  lastLoginOn?: Date;
+  lastLoginOn?: Date | null;
   /** čas poslednej zmeny hesla – prihlasovacie tokeny vydané skôr sú neplatné (#281) */
-  passwordChangedOn?: Date;
-  gdprAcceptedOn?: Date;
-  gdprDeclinedOn?: Date;
+  passwordChangedOn?: Date | null;
+  gdprAcceptedOn?: Date | null;
+  gdprDeclinedOn?: Date | null;
 }
 
 export type UserDataNoPassword = Omit<UserData, 'password'>;
 
-export type UserDocument = (Document<unknown, unknown, UserData> & UserData) | null;
+export type UserDocument = Document<unknown, unknown, UserData> & UserData;
 
 export interface UserModel extends Model<UserData> {
   findByUsername(username: string): Promise<UserDocument | null>;

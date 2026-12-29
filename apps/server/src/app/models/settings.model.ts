@@ -5,7 +5,7 @@ import { AddressData, addressSchema } from './address.model';
 const Types = Schema.Types;
 
 export interface SettingsData {
-  _id?: ObjectId;
+  _id: ObjectId;
   appLogoUrl?: string;
   organization: AddressData;
   sysEmail?: string; // email for system messages e.g. new signup
@@ -14,12 +14,12 @@ export interface SettingsData {
   privacyPolicyUrl?: string;
 }
 
-export type SettingsDocument = (Document<unknown, unknown, SettingsData> & SettingsData) | null;
+export type SettingsDocument = Document<unknown, unknown, SettingsData> & SettingsData;
 
 export interface SettingsModel extends Model<SettingsData> {
   clean(): Promise<DeleteResult>; // remove all docs from repo
-  get(): Promise<SettingsDocument>;
-  put(data: Partial<SettingsData>): Promise<SettingsDocument>;
+  get(): Promise<SettingsDocument | null>;
+  put(data: Partial<SettingsData>): Promise<SettingsDocument | null>;
 }
 
 const schema = new Schema<SettingsData, SettingsModel>({

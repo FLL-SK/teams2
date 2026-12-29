@@ -4,7 +4,7 @@ import { DeleteResult, ObjectId } from 'mongodb';
 const Types = Schema.Types;
 
 export interface InvoiceItemData {
-  _id?: ObjectId;
+  _id: ObjectId;
   programId?: ObjectId;
   eventId?: ObjectId;
   registrationId?: ObjectId;
@@ -18,8 +18,7 @@ export interface InvoiceItemData {
   public?: boolean;
 }
 
-export type InvoiceItemDocument =
-  (Document<unknown, unknown, InvoiceItemData> & InvoiceItemData) | null;
+export type InvoiceItemDocument = Document<unknown, unknown, InvoiceItemData> & InvoiceItemData;
 
 export interface InvoiceItemModel extends Model<InvoiceItemData> {
   clean(): Promise<DeleteResult>; // remove all docs from repo

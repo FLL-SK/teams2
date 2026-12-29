@@ -7,7 +7,7 @@ export const RegistrationTypeArray = ['NORMAL', 'CLASS_PACK'] as const;
 export type RegistrationType = (typeof RegistrationTypeArray)[number];
 
 export interface ProgramData {
-  _id?: ObjectId;
+  _id: ObjectId;
   name: string;
   description?: string;
   logoUrl?: string;
@@ -23,14 +23,14 @@ export interface ProgramData {
 
   managersIds: ObjectId[];
 
-  deletedOn?: Date;
-  deletedBy?: ObjectId;
+  deletedOn?: Date | null;
+  deletedBy?: ObjectId | null;
 
   classPackEnabled?: boolean;
   regTypesAllowed: RegistrationType[];
 }
 
-export type ProgramDocument = (Document<unknown, unknown, ProgramData> & ProgramData) | null;
+export type ProgramDocument = Document<unknown, unknown, ProgramData> & ProgramData;
 
 interface ProgramFilter {
   isActive?: boolean;

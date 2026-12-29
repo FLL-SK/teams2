@@ -1,5 +1,11 @@
 import { getServerConfig } from '../../../server-config';
-import { SettingsData, settingsRepository, UserData, userRepository } from '../../models';
+import {
+  NewRecord,
+  SettingsData,
+  settingsRepository,
+  UserData,
+  userRepository,
+} from '../../models';
 import { randomBytes } from 'node:crypto';
 import debugLib from 'debug';
 import { logger } from '@teams2/logger';
@@ -22,7 +28,7 @@ export async function preSeedAdmin() {
   if (!sa) {
     // náhodné heslo (zahashuje ho hook pre('save')) – superadmin si ho nastaví cez
     // „Zabudnuté heslo“. Predtým bolo heslo = username a zahashovalo sa dvakrát. #281
-    const nsa: UserData = {
+    const nsa: NewRecord<UserData> = {
       username,
       password: randomBytes(32).toString('base64url'),
       firstName: 'Super',
@@ -45,7 +51,7 @@ export async function preSeedAdmin() {
 async function preseedSettings() {
   const s = await settingsRepository.get();
   if (!s) {
-    const ns: SettingsData = {
+    const ns: NewRecord<SettingsData> = {
       organization: {
         name: 'Nasa organizacia',
         street: 'Ulica',

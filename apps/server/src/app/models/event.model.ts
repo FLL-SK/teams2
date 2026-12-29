@@ -5,7 +5,7 @@ import { PricelistEntryData } from './pricelist.model';
 const Types = Schema.Types;
 
 export interface EventData {
-  _id?: ObjectId;
+  _id: ObjectId;
   name?: string;
   programId: ObjectId;
   conditions?: string;
@@ -24,14 +24,14 @@ export interface EventData {
   foodOrderEnabled?: boolean;
   foodTypes: PricelistEntryData[];
 
-  deletedOn?: Date;
-  deletedBy?: ObjectId;
+  deletedOn?: Date | null;
+  deletedBy?: ObjectId | null;
 
-  archivedOn?: Date;
-  archivedBy?: ObjectId;
+  archivedOn?: Date | null;
+  archivedBy?: ObjectId | null;
 }
 
-export type EventDocument = (Document<unknown, unknown, EventData> & EventData) | null;
+export type EventDocument = Document<unknown, unknown, EventData> & EventData;
 
 export interface EventModel extends Model<EventData> {
   clean(): Promise<DeleteResult>; // remove all docs from repo
@@ -43,15 +43,15 @@ export interface EventModel extends Model<EventData> {
     programId: ObjectId,
     projection?: ProjectionType<EventData>,
   ): Promise<EventDocument[]>;
-  archiveEvent(eventId: ObjectId, userId: ObjectId): Promise<EventDocument>;
-  deleteEvent(eventId: ObjectId, userId: ObjectId): Promise<EventDocument>;
-  undeleteEvent(eventId: ObjectId, userId: ObjectId): Promise<EventDocument>;
-  unarchiveEvent(eventId: ObjectId, userId: ObjectId): Promise<EventDocument>;
+  archiveEvent(eventId: ObjectId, userId: ObjectId): Promise<EventDocument | null>;
+  deleteEvent(eventId: ObjectId, userId: ObjectId): Promise<EventDocument | null>;
+  undeleteEvent(eventId: ObjectId, userId: ObjectId): Promise<EventDocument | null>;
+  unarchiveEvent(eventId: ObjectId, userId: ObjectId): Promise<EventDocument | null>;
   toggleFoodOrderEnabled(
     eventId: ObjectId,
     userId: ObjectId,
     enable?: boolean,
-  ): Promise<EventDocument>;
+  ): Promise<EventDocument | null>;
 }
 
 const schema = new Schema<EventData, EventModel>(

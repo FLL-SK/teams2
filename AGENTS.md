@@ -62,7 +62,7 @@ Repozitár: <https://github.com/FLL-SK/teams2>, hlavná vetva `main`.
 contract/                 GraphQL schéma (zdroj pravdy API), schema.graphql importuje ostatné
 scripts/build-schema.ts   zlúči contract/*.graphql do dist/schema.graphql
 scripts/build-server.mjs  build servera (esbuild) do dist/apps/server
-scripts/typecheck.mjs     typová kontrola všetkých tsconfig.{app,lib,spec}.json
+scripts/typecheck.mjs     typová kontrola všetkých tsconfig.{app,lib,spec,strict}.json
 codegen.ts                GraphQL codegen -> typy pre server aj klienta
 vitest.config.mts         zoznam Vitest projektov (apps/server, apps/client, libs/*, scripts)
 eslint.config.mjs         ESLint konfigurácia pre celý repozitár
@@ -122,7 +122,7 @@ pnpm testseed           # vyčistenie a naplnenie DB testovacími dátami (iba N
 
 Formátovanie: Prettier (`singleQuote`, `printWidth: 100`), 2 medzery, UTF-8, prázdny riadok na konci súboru (`.editorconfig`). Lint: ESLint 9 (jeden `eslint.config.mjs` v koreni). Lint aj formátovanie kontroluje CI pri PR (`pr-check.yaml`) – pred commitom spusti `pnpm lint` a `pnpm format:check`. Zámerne nepoužité parametre a premenné pomenuj s prefixom `_` (napr. `(_parent, args)`).
 
-**Striktnosť TypeScriptu (#296):** klient a všetky `libs` majú `strict: true`, server zatiaľ iba `noImplicitAny` (`strictNullChecks` sa zapína postupne). Zapnuté voľby nevypínaj a chyby neobchádzaj cez `any` ani `!`.
+**Striktnosť TypeScriptu (#296):** klient a všetky `libs` majú `strict: true`, server zatiaľ iba `noImplicitAny` (`strictNullChecks` sa zapína postupne po adresároch – zoznam už striktných je v `apps/server/tsconfig.strict.json`, kontroluje ho `pnpm typecheck`). Nový záznam pre `create()` typuj ako `NewRecord<XData>` (bez `_id`), uložený má `_id` vždy. Zapnuté voľby nevypínaj a chyby neobchádzaj cez `any` ani `!`.
 
 Pravidlá lintu, na ktoré treba myslieť (#302):
 

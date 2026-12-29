@@ -1,4 +1,5 @@
 import {
+  NewRecord,
   AddressData,
   NoteData,
   noteRepository,
@@ -9,7 +10,7 @@ import {
 import { logger } from '@teams2/logger';
 import { addDays } from 'date-fns';
 
-type TestSeedData = Omit<TeamData, 'tagIds' | 'createdOn'> & {
+type TestSeedData = Omit<NewRecord<TeamData>, 'tagIds' | 'createdOn'> & {
   coaches?: string[];
   notes?: { user: string; createdOffset: number; text: string }[];
 };
@@ -86,7 +87,7 @@ const log = logger('testseed:Teams');
  */
 export async function seedTestTeams(generatedTeams = 0) {
   for (const d of seedTestTeamsData) {
-    const t: TeamData = {
+    const t: NewRecord<TeamData> = {
       name: d.name,
       coachesIds: d.coachesIds,
       billTo: d.billTo,
@@ -112,7 +113,7 @@ export async function seedTestTeams(generatedTeams = 0) {
       for (const note of d.notes) {
         const u = await userRepository.findOne({ username: note.user }).exec();
         if (u) {
-          const n: NoteData = {
+          const n: NewRecord<NoteData> = {
             type: 'team',
             ref: nu._id,
             createdBy: u._id,
@@ -134,7 +135,7 @@ export async function seedTestTeams(generatedTeams = 0) {
   // generate teams
   const u = await userRepository.findByUsername('devtest+coach3@fll.sk');
   for (let i = 100; i < 100 + generatedTeams; i++) {
-    const t: TeamData = {
+    const t: NewRecord<TeamData> = {
       name: `Team${i}`,
       coachesIds: [u._id],
       tagIds: [],

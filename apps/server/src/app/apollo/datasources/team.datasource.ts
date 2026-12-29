@@ -1,5 +1,11 @@
 import { BaseDataSource } from './_base.datasource';
-import { registrationRepository, TeamData, teamRepository, userRepository } from '../../models';
+import {
+  NewRecord,
+  registrationRepository,
+  TeamData,
+  teamRepository,
+  userRepository,
+} from '../../models';
 import {
   CreateTeamInput,
   TeamPayload,
@@ -67,7 +73,7 @@ export class TeamDataSource extends BaseDataSource {
     const log = logBase.extend('create');
     const currentUserId = this.context.user._id;
 
-    const t: TeamData = {
+    const t: NewRecord<TeamData> = {
       name: input.name,
       tagIds: [],
       address: {

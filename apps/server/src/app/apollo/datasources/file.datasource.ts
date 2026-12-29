@@ -1,5 +1,5 @@
 import { BaseDataSource } from './_base.datasource';
-import { FileData, fileRepository } from '../../models';
+import { NewRecord, FileData, fileRepository } from '../../models';
 import { File, FileUploadInput } from '../../_generated/graphql';
 import { FileMapper } from '../mappers';
 import { ObjectId } from 'mongodb';
@@ -60,7 +60,7 @@ export class FileDataSource extends BaseDataSource {
     await this.userGuard.require('Add program file', this.userGuard.isAdmin());
 
     const log = logBase.extend('addPFile');
-    const nf: FileData = {
+    const nf: NewRecord<FileData> = {
       type: 'programDoc',
       ref: programId.toString(),
       name: input.name,
@@ -78,7 +78,7 @@ export class FileDataSource extends BaseDataSource {
     await this.userGuard.require('Add event file', this.userGuard.isAdmin());
 
     const log = logBase.extend('addFFile');
-    const nf: FileData = {
+    const nf: NewRecord<FileData> = {
       type: 'eventDoc',
       ref: eventId.toString(),
       name: input.name,

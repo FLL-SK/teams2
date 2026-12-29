@@ -1,9 +1,9 @@
-import { UserData, userRepository } from '../../models';
+import { NewRecord, UserData, userRepository } from '../../models';
 import { logger } from '@teams2/logger';
 
 export const admin_username = 'devtest+admin@fll.sk';
 
-export const seedTestUsersData: Omit<UserData, 'createdOn'>[] = [
+export const seedTestUsersData: Omit<NewRecord<UserData>, 'createdOn'>[] = [
   {
     username: admin_username,
     password: 'admin',
@@ -69,7 +69,7 @@ const log = logger('testseed:Users');
 
 export async function seedTestUsers() {
   for (const d of seedTestUsersData) {
-    const u: UserData = {
+    const u: NewRecord<UserData> = {
       username: d.username,
       password: d.password, // hashed in pre-save hook
       isAdmin: d.isAdmin,
