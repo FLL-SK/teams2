@@ -87,6 +87,7 @@ apps/client/
   src/app/theme/          téma Grommet a farby
   public/assets/variables.js  runtime konfigurácia (APP_API_URL, APP_SF_API_URL)
 libs/                     zdieľané knižnice (pozri vyššie)
+docs/grafana-cloud.md     logy servera v Grafana Cloud (nastavenie, dotazy, upozornenia)
 tools/docker-web-server/  nginx konfigurácia a štartovacie skripty klientského kontajnera
 ```
 
@@ -222,6 +223,7 @@ Pravidlá lintu, na ktoré treba myslieť (#302):
 ## CI/CD a nasadenie
 
 - `.github/workflows/build+deploy.yaml`: pri **pushi do `main`** sa nainštaluje pnpm (`pnpm/action-setup`, verzia z `packageManager`) a Node podľa `.nvmrc`, spustí sa `pnpm install --frozen-lockfile`, `pnpm build:all`, zostavia sa Docker obrazy `fllsk/tms-client` a `fllsk/tms-server` (`Dockerfile.client`, `Dockerfile.server`), pushnú sa na Docker Hub a **nasadia na produkčný server** (`docker-compose.yaml`). Behy idú po jednom (`concurrency`, #312) – ďalší počká a z viacerých čakajúcich sa vykoná iba posledný, staršie GitHub označí ako zrušené.
+- Logy servera posiela do Grafana Cloud kontajner `alloy` (`docker-compose.yaml`, návod v `docs/grafana-cloud.md`). Nasadenie kopíruje na server iba `docker-compose.yaml`, preto je konfigurácia Alloy priamo v ňom.
 - `.github/workflows/pr-check.yaml`: pri PR spustí `generate`, lint, `format:check`, typecheck, unit testy (s pokrytím, report je artefakt `coverage`) aj integračné testy, build a `pnpm audit --prod` (informatívne). E2E testy CI nespúšťa – over ich lokálne.
 - Pri zmene závislostí aktualizuj `pnpm-lock.yaml` (CI používa `--frozen-lockfile`).
 - Server image (`Dockerfile.server`, `node:26-slim`) inštaluje iba produkčné závislosti (`pnpm install --prod`) – balíky potrebné za behu servera musia byť v `dependencies`, nástroje a klientske knižnice v `devDependencies`.
