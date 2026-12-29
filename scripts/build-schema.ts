@@ -1,60 +1,41 @@
-import { loadSchema } from '@graphql-tools/load';
+// Zlúči GraphQL schému z contract/**/*.graphql do dist/schema.graphql.
+// Súbory sa načítajú všetky naraz, preto sa medzi sebou neimportujú: riešenie importov
+// (`# import … from`) trvalo pri kruhových závislostiach vyše minúty (#329).
+// Použitie: tsx --tsconfig tsconfig.base.json scripts/build-schema.ts
 import { GraphQLFileLoader } from '@graphql-tools/graphql-file-loader';
+import { loadSchema } from '@graphql-tools/load';
 import { printSchemaWithDirectives } from '@graphql-tools/utils';
-import { writeFile, mkdir } from 'fs/promises';
-import { GraphQLSchema, validateSchema } from 'graphql';
+import { assertValidSchema } from 'graphql';
+import { mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const getTargetSchema = (schemaKey: string) => `./dist/${schemaKey}.graphql`;
-const getSourceSchema = (schemaKey: string) => `./contract/${schemaKey}.graphql`;
+const scriptPath = fileURLToPath(import.meta.url);
+const root = path.resolve(path.dirname(scriptPath), '..');
 
-async function setup() {
-  await mkdir('./dist', { recursive: true });
-}
-
-async function loadSchemaFromFile(schemaPath: string) {
-  return await loadSchema(schemaPath, {
+/** Zlúči všetky *.graphql súbory z adresára a vráti SDL; neplatná schéma vyhodí chybu. */
+export async function buildSchema(contractDir = path.join(root, 'contract')): Promise<string> {
+  const schema = await loadSchema('**/*.graphql', {
+    cwd: contractDir,
     loaders: [new GraphQLFileLoader()],
+    skipGraphQLImport: true,
+  });
+  assertValidSchema(schema);
+  return printSchemaWithDirectives(schema, { assumeValid: false, commentDescriptions: true });
+}
+
+async function main() {
+  console.log('Building GraphQL schema...');
+  const target = path.join(root, 'dist/schema.graphql');
+  const sdl = await buildSchema();
+  await mkdir(path.dirname(target), { recursive: true });
+  await writeFile(target, sdl);
+  console.log('GraphQL schema built successfully!');
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === scriptPath) {
+  main().catch((e) => {
+    console.error('Error while building GraphQL schema', e);
+    process.exitCode = 1;
   });
 }
-
-async function saveSchemaString(schemaKey: string, schema: GraphQLSchema) {
-  const schemaString = printSchemaWithDirectives(schema, {
-    assumeValid: false,
-    commentDescriptions: true,
-  });
-  await writeFile(getTargetSchema(schemaKey), schemaString);
-}
-
-async function buildSchema(schemaKey: string) {
-  try {
-    const schema = await loadSchemaFromFile(getSourceSchema(schemaKey));
-    await saveSchemaString(schemaKey, schema);
-  } catch (e) {
-    console.log(`Error while building schema "${schemaKey}"`, e);
-  }
-}
-
-async function validateGraphQL(schemaKey: string) {
-  try {
-    const schema = await loadSchemaFromFile(getTargetSchema(schemaKey));
-    const errors = validateSchema(schema);
-    if (errors.length > 0) {
-      console.error(errors, errors[0].locations);
-      process.exit(1);
-    }
-  } catch (e) {
-    console.log(`Error while building schema "${schemaKey}"`, e);
-  }
-}
-
-(async () => {
-  try {
-    console.log('Building GraphQL schema...');
-    await setup();
-    await buildSchema('schema');
-    await validateGraphQL('schema');
-    console.log('GraphQL schema built successfuly!');
-  } catch (e) {
-    console.log(e);
-  }
-})().catch((e) => console.log(e));

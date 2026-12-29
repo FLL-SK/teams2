@@ -59,8 +59,8 @@ Repozitár: <https://github.com/FLL-SK/teams2>, hlavná vetva `main`.
 ## Štruktúra repozitára
 
 ```
-contract/                 GraphQL schéma (zdroj pravdy API), schema.graphql importuje ostatné
-scripts/build-schema.ts   zlúči contract/*.graphql do dist/schema.graphql
+contract/                 GraphQL schéma (zdroj pravdy API), súbory sa načítajú všetky naraz (bez `# import`)
+scripts/build-schema.ts   zlúči contract/**/*.graphql do dist/schema.graphql
 scripts/build-server.mjs  build servera (esbuild) do dist/apps/server
 scripts/typecheck.mjs     typová kontrola všetkých tsconfig.{app,lib,spec,strict}.json
 codegen.ts                GraphQL codegen -> typy pre server aj klienta

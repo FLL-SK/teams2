@@ -1,14 +1,3 @@
-# import * from "./shared/scalars.graphql"
-# import * from "./shared/types.graphql"
-
-# import * from "./team.graphql"
-# import * from "./user.graphql"
-# import * from "./event.graphql"
-# import * from "./program.graphql"
-# import * from "./invoice-item.graphql"
-# import * from "./file.graphql"
-# import * from "./order.graphql"
-
 type Registration implements INode {
   id: ID!
   programId: ID!
@@ -100,18 +89,6 @@ type RegisteredTeamPayload {
   setCount: Int
   foodOrder: Order
   teamNo: String
-}
-
-type RegisterTeamPayload {
-  team: Team
-  event: Event
-  error: MutationError
-}
-
-type UnregisterTeamPayload {
-  team: Team
-  event: Event
-  error: MutationError
 }
 
 input RegistrationFilter {
