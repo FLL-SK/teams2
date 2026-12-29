@@ -248,6 +248,7 @@ export function CheckoutPage() {
               ignoreEvents={team.registrations
                 .filter((r) => !r.canceledOn && r.eventId)
                 .map((r) => r.eventId ?? '')}
+              teamRegistrations={team.registrations}
               onSubmit={(e) => setCheckoutDetails({ ...checkoutDetails, event: e })}
               nextStep={() => setStep('billto')}
               prevStep={() => setStep('confirm-billto-contact')}

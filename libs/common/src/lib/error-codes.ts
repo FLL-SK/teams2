@@ -27,6 +27,8 @@ const errorMessages = {
   event_past: 'Turnaj už prebehol.',
   not_invited: 'Na turnaj sa dá registrovať iba na pozvánku.',
   event_full: 'Turnaj je naplnený.',
+  team_registered_for_other_event:
+    'Tím je už v tomto programe zaregistrovaný na iný turnaj, ktorý sa ešte neodohral.',
   program_not_found: 'Program sa nenašiel.',
   program_not_active: 'Do programu sa momentálne nedá registrovať.',
   program_full: 'Program je naplnený.',

@@ -14,6 +14,7 @@ export type RegistrationRuleError =
   | 'event_past'
   | 'not_invited'
   | 'event_full'
+  | 'team_registered_for_other_event'
   | 'program_not_found'
   | 'program_not_active'
   | 'program_full'
@@ -63,6 +64,25 @@ export function checkEventRegistration(
     return 'event_full';
   }
   return null;
+}
+
+/**
+ * Tím môže mať v programe iba jeden turnaj, ktorý sa ešte neodohral (#241).
+ * `otherEvents` sú ostatné turnaje programu, na ktoré má tím nezrušenú registráciu.
+ * Dnešný turnaj a turnaj bez dátumu sa berú ako neodohrané, zmazané a archivované sa ignorujú.
+ */
+export function checkOtherEventRegistrations(
+  otherEvents: Pick<EventData, 'deletedOn' | 'archivedOn' | 'date'>[],
+  { isAdmin, now = new Date() }: RuleContext,
+): RegistrationRuleError | null {
+  if (isAdmin) {
+    return null;
+  }
+  const today = startOfTodayInTimeZone(now);
+  const hasUpcoming = otherEvents.some(
+    (e) => !e.deletedOn && !e.archivedOn && !(e.date && e.date.getTime() < today.getTime()),
+  );
+  return hasUpcoming ? 'team_registered_for_other_event' : null;
 }
 
 export function checkProgramRegistration(
