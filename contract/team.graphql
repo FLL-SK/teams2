@@ -1,11 +1,3 @@
-# import * from "./shared/scalars.graphql"
-# import * from "./shared/types.graphql"
-
-# import * from "./user.graphql"
-# import * from "./event.graphql"
-# import * from "./tag.graphql"
-# import * from "./registration.graphql"
-
 type Team implements INode {
   id: ID!
   name: String!

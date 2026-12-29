@@ -1,6 +1,3 @@
-# import * from "./shared/scalars.graphql"
-# import * from "./shared/types.graphql"
-
 type PricelistItem implements INode {
   id: ID!
   "Product name"

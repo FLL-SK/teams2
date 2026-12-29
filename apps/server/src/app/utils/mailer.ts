@@ -3,7 +3,7 @@ import { getAwsClientConfig } from './aws-config';
 import { logger } from '@teams2/logger';
 import { getAppSettings } from './settings';
 
-const debug = logger('teams2:mailer').debug;
+const log = logger('teams2:mailer');
 
 const sesClient = createSESClient();
 
@@ -50,8 +50,6 @@ const createSendEmailCommand = (options: SendEmailOptions) => {
     ReplyToAddresses: typeof replyTo === 'string' ? [replyTo] : replyTo,
   };
 
-  debug('Created SendEmailCommand. %o', params);
-
   return new SendEmailCommand(params);
 };
 
@@ -59,6 +57,8 @@ export async function sendEmail(options: SendEmailOptions) {
   const settings = await getAppSettings();
   const from = settings.emailFrom ?? undefined;
   const sendEmailCommand = createSendEmailCommand({ from, ...options });
-  debug('Sending email. from=%o options=%o', from, options);
+  // bez obsahu – e-mail môže obsahovať odkaz na zmenu hesla (#299)
+  const { to, cc, subject } = options;
+  log.debug('Sending email. from=%o to=%o cc=%o subject=%s', from, to, cc, subject);
   return await sesClient.send(sendEmailCommand);
 }

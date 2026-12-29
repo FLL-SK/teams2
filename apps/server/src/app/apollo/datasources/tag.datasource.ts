@@ -1,4 +1,4 @@
-import { BaseDataSource } from './_base.datasource';
+import { BaseDataSource, ByIdLoader, createByIdLoader } from './_base.datasource';
 import { omitNulls } from '../../utils/omit-nulls';
 import { NewRecord, TagData, tagRepository } from '../../models';
 import { Tag, TagInput } from '../../_generated/graphql';
@@ -7,22 +7,14 @@ import { ObjectId } from 'mongodb';
 
 import { logger } from '@teams2/logger';
 import { QueryFilter } from 'mongoose';
-import Dataloader from 'dataloader';
 
 const logBase = logger('DS:Tag');
 
 export class TagDataSource extends BaseDataSource {
-  declare private loader: Dataloader<string, Tag | null, string>;
+  declare private loader: ByIdLoader<Tag>;
 
   protected override _initialize() {
-    this.loader = new Dataloader(this.loaderFn.bind(this));
-  }
-
-  private async loaderFn(ids: readonly string[]): Promise<(Tag | null)[]> {
-    const oids = ids.map((id) => new ObjectId(id));
-    const rec = await tagRepository.find({ _id: { $in: ids } }).exec();
-    const data = oids.map((id) => rec.find((e) => e._id.equals(id)) ?? null);
-    return data.map((r) => TagMapper.toTag(r));
+    this.loader = createByIdLoader(tagRepository, TagMapper.toTag);
   }
 
   async getTag(id: ObjectId): Promise<Tag | null> {

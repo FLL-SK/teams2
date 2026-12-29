@@ -3,7 +3,6 @@ import type { CodegenConfig } from '@graphql-codegen/cli';
 const clientScalars = {
   DateTime: 'string',
   Url: 'string',
-  HumanId: 'string',
   Email: 'string',
   ID: 'string',
   ErrorCode: 'string',
@@ -38,7 +37,6 @@ const config: CodegenConfig = {
         scalars: {
           DateTime: 'Date',
           Url: 'string',
-          HumanId: 'string',
           Email: 'string',
           ID: 'mongodb#ObjectId',
         },

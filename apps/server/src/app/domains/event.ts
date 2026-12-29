@@ -14,7 +14,7 @@ import { emailEventChangedToEventManagers } from '../utils/emails';
 import { logger } from '@teams2/logger';
 import { RegistrationPayload } from '../_generated/graphql';
 import { appPath } from '@teams2/common';
-import { issueFoodInvoice, modifyFoodOrderItem } from './registration';
+import { issueFoodInvoice, modifyFoodOrderItem } from './food-order';
 
 const logLib = logger('domain:Event');
 

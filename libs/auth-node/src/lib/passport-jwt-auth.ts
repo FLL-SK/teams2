@@ -13,14 +13,14 @@ import {
   VerifyUserIdFn,
   VerifyUserLoginFn,
 } from './types';
-import { debugLib } from './_debug';
+import { logger } from '@teams2/logger';
 
 export let secretGetterFn: SecretGetterFn = () => 'no-secrets';
 export let verifyUserLoginFn: VerifyUserLoginFn | null = null;
 export let verifyUserNameFn: VerifyUserIdFn | null = null;
 export let loginOkFn: LoginOkFn | null | undefined = null;
 
-const debug = debugLib.extend('passport');
+const log = logger('auth-node:passport');
 
 export function authenticateUsingJwt() {
   return passport.authenticate('jwt', { session: false });
@@ -64,7 +64,7 @@ export function verifyToken(token: string): VerifiedAuthUser | null {
   try {
     ret = verify(token, secretGetterFn(), { algorithms: JWT_ALGORITHMS }) as LoginTokenPayload;
   } catch {
-    debug('Wrong token provided.');
+    log.debug('Wrong token provided.');
     return null;
   }
   return toVerifiedUser(ret);
@@ -81,7 +81,7 @@ function toVerifiedUser(ret: LoginTokenPayload | string | null): VerifiedAuthUse
     return null;
   }
   if (nowSeconds() - ret.auth_time > MAX_SESSION_AGE_SECONDS) {
-    debug('Session too old.');
+    log.debug('Session too old.');
     return null;
   }
   return { username: ret.username, id: ret.id, issuedAt: ret.iat, authTime: ret.auth_time };
@@ -129,7 +129,7 @@ export async function verifyPasswordResetToken(
     const ret = verify(token, resetSecret(hash), { algorithms: JWT_ALGORITHMS }) as JwtPayload;
     return ret.purpose === 'reset' && ret.username === username ? username : null;
   } catch {
-    debug('Wrong password reset token.');
+    log.debug('Wrong password reset token.');
     return null;
   }
 }
@@ -151,7 +151,7 @@ const passportLoginStrategy = () => {
         }
         const user = await verifyUserLoginFn(username, password);
         if (!user) {
-          debug('local: User not found or wrong password.');
+          log.debug('local: User not found or wrong password.');
           return cb(null, false);
         }
         return cb(null, user);
@@ -177,7 +177,7 @@ const passportJwtAuthStrategy = () => {
         // iba prihlasovací token – nie token na reset hesla ani token bez účelu
         const token = toVerifiedUser(payload);
         if (!token) {
-          debug('JWT: Not a valid login token.');
+          log.debug('JWT: Not a valid login token.');
           return cb(null, false);
         }
         if (!verifyUserNameFn) {
@@ -189,11 +189,11 @@ const passportJwtAuthStrategy = () => {
         });
 
         if (!user) {
-          debug('JWT: User not found.');
+          log.debug('JWT: User not found.');
           return cb(null, false);
         }
 
-        debug('JWT: Authenticated OK');
+        log.debug('JWT: Authenticated OK');
 
         return cb(null, user);
       } catch (e) {

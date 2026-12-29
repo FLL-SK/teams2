@@ -23,6 +23,8 @@ services:
       - AWS_REGION=${AWS_REGION}
 
       - DEBUG=${DEBUG}
+      # jeden záznam = jeden riadok JSON, číta ho Alloy (#299)
+      - LOG_FORMAT=json
 
       - NODE_ENV=${NODE_ENV}
 
@@ -36,6 +38,10 @@ services:
       - SUPERADMIN_USERNAME=${SUPERADMIN_USERNAME}
 
       - TEAMS_ADMIN_EMAIL=${TEAMS_ADMIN_EMAIL}
+
+    # Alloy odosiela do Grafana Cloud iba logy kontajnerov s týmto štítkom (#299)
+    labels:
+      - sk.fll.logs=grafana-cloud
 
     networks:
       - proxy-net
@@ -58,6 +64,81 @@ services:
       - 80
     networks:
       - proxy-net
+
+  # Číta logy servera z Dockeru a posiela ich do Grafana Cloud (#299), návod: docs/grafana-cloud.md
+  alloy:
+    restart: always
+    image: grafana/alloy:v1.23.0
+    command:
+      - run
+      - /etc/alloy/config.alloy
+      - --storage.path=/var/lib/alloy/data
+      - --disable-reporting
+    environment:
+      - GRAFANA_CLOUD_LOKI_URL=${GRAFANA_CLOUD_LOKI_URL}
+      - GRAFANA_CLOUD_LOKI_USERNAME=${GRAFANA_CLOUD_LOKI_USERNAME}
+      - GRAFANA_CLOUD_LOKI_PASSWORD=${GRAFANA_CLOUD_LOKI_PASSWORD}
+      - LOGS_ENV=${NODE_ENV}
+    configs:
+      - source: alloy
+        target: /etc/alloy/config.alloy
+    volumes:
+      # prístup k Docker API – `:ro` chráni iba súbor socketu, nie samotné API
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      # pozícia čítania, aby sa po reštarte záznamy nestratili ani neposlali znova
+      - alloy-data:/var/lib/alloy/data
+    mem_limit: 512m
+
+# Konfigurácia je priamo tu, lebo nasadenie kopíruje na server iba tento súbor.
+# Znak dolára by Compose nahradil premennou – v konfigurácii ho treba zdvojiť.
+configs:
+  alloy:
+    content: |
+      discovery.docker "server" {
+        host             = "unix:///var/run/docker.sock"
+        refresh_interval = "15s"
+
+        filter {
+          name   = "label"
+          values = ["sk.fll.logs=grafana-cloud"]
+        }
+      }
+
+      loki.source.docker "server" {
+        host       = "unix:///var/run/docker.sock"
+        targets    = discovery.docker.server.targets
+        labels     = {
+          service_name = "tms-server",
+          env          = sys.env("LOGS_ENV"),
+        }
+        forward_to = [loki.process.server.receiver]
+      }
+
+      loki.process "server" {
+        stage.json {
+          expressions = { level = "" }
+        }
+
+        stage.labels {
+          values = { level = "" }
+        }
+
+        forward_to = [loki.write.grafana_cloud.receiver]
+      }
+
+      loki.write "grafana_cloud" {
+        endpoint {
+          url = sys.env("GRAFANA_CLOUD_LOKI_URL")
+
+          basic_auth {
+            username = sys.env("GRAFANA_CLOUD_LOKI_USERNAME")
+            password = sys.env("GRAFANA_CLOUD_LOKI_PASSWORD")
+          }
+        }
+      }
+
+volumes:
+  alloy-data:
 
 networks:
   proxy-net:
