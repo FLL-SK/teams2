@@ -5,14 +5,9 @@ import { NewRecord, AddressData, InvoiceItemData } from '../models';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Invoice = any;
 
-export interface InvoicePostResult {
-  status: 'ok' | 'error';
-  id?: string;
-  createdOn?: string;
-  token?: string;
-  error?: string;
-  total?: number;
-}
+export type InvoicePostResult =
+  | { status: 'ok'; id: string; createdOn: string; token?: string; total?: number }
+  | { status: 'error'; error: string };
 
 export interface InvoiceEmailOptions {
   id: string;
@@ -24,15 +19,12 @@ export interface InvoiceEmailOptions {
 
 export interface InvoiceIssuedBy {
   name?: string;
-  email: string;
+  email?: string | null;
   phone?: string;
   url?: string;
 }
 
-export interface InvoiceEmailResult {
-  status: 'ok' | 'error';
-  error?: string;
-}
+export type InvoiceEmailResult = { status: 'ok' } | { status: 'error'; error: string };
 
 export class InvoicingAPI {
   getHeaders() {

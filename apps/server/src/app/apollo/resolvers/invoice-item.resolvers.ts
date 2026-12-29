@@ -1,6 +1,7 @@
 import { QueryResolvers, MutationResolvers, InvoiceItem } from '../../_generated/graphql';
 import { ApolloContext } from '../apollo-context';
 import { Resolver } from '../type-resolver';
+import { orNotFound } from './or-not-found';
 
 export const queryResolvers: QueryResolvers<ApolloContext> = {};
 
@@ -10,7 +11,7 @@ export const mutationResolvers: MutationResolvers<ApolloContext> = {
   createInvoiceItem: (_parent, { type, refId, item }, { dataSources }) =>
     dataSources.invoice.createInvoiceItem(type, refId, item),
   updateInvoiceItem: (_parent, { id, item }, { dataSources }) =>
-    dataSources.invoice.updateInvoiceItem(id, item),
+    orNotFound(dataSources.invoice.updateInvoiceItem(id, item), 'Fakturačná položka nenájdená'),
   deleteInvoiceItem: (_parent, { id }, { dataSources }) =>
-    dataSources.invoice.deleteInvoiceItem(id),
+    orNotFound(dataSources.invoice.deleteInvoiceItem(id), 'Fakturačná položka nenájdená'),
 };

@@ -85,7 +85,7 @@ router.get('/', async (req, res) => {
   const token = tokenFromRequest(req);
   const au = token ? verifyToken(token) : null;
   // používateľ musí stále existovať a token nesmie byť starší ako posledná zmena hesla
-  const user = au ? await verifyUserName(au.username ?? '', au) : null;
+  const user = au ? await verifyUserName(au.username, au) : null;
   log.debug('au=%o', au);
   if (au && user) {
     log.info('Authenticated %s', user.username);
@@ -169,8 +169,8 @@ router.post('/signup', authRateLimiters.signup, async function (req, res) {
   const nu: NewRecord<UserData> = {
     username,
     password,
-    firstName,
-    lastName,
+    firstName: firstName ?? '',
+    lastName: lastName ?? '',
     phone,
     createdOn: new Date(),
     gdprAcceptedOn: new Date(),

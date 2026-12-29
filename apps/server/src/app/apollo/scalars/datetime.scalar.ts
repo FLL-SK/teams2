@@ -4,13 +4,13 @@ import { Kind } from 'graphql/language';
 
 const errorMessage = 'Wrong DateTime format.';
 
-function parse(value?: string | number | null) {
+function parse(value: unknown): Date | null {
   if (value) {
     if (typeof value === 'object' && Object.keys(value).length === 0) {
       // handling of undefined
       return null;
     }
-    const d: Date = new Date(value);
+    const d = new Date(value as string | number);
     if (d.toString() === 'Invalid Date') {
       throw new GraphQLError(errorMessage, {
         extensions: { code: ApolloServerErrorCode.BAD_USER_INPUT },
@@ -24,8 +24,8 @@ function parse(value?: string | number | null) {
 export const scalarResolver = new GraphQLScalarType({
   name: 'DateTime',
   description: 'Javascript Date object',
-  serialize: (value?: Date) => value?.toISOString() ?? null,
-  parseValue: (value?: string | number | null): Date | null => parse(value),
+  serialize: (value) => (value as Date | null | undefined)?.toISOString() ?? null,
+  parseValue: (value) => parse(value),
   parseLiteral: (ast): Date | null => {
     if (ast.kind === Kind.STRING || ast.kind === Kind.INT) {
       return parse(ast.value);

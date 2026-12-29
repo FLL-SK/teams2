@@ -74,6 +74,9 @@ function toVerifiedUser(ret: LoginTokenPayload | string | null): VerifiedAuthUse
   if (!ret || typeof ret !== 'object' || ret.purpose !== 'login') {
     return null;
   }
+  if (typeof ret.username !== 'string' || !ret.username) {
+    return null;
+  }
   if (typeof ret.iat !== 'number' || typeof ret.auth_time !== 'number') {
     return null;
   }
@@ -180,7 +183,7 @@ const passportJwtAuthStrategy = () => {
         if (!verifyUserNameFn) {
           throw new Error('verifyUserIdFn not set');
         }
-        const user = await verifyUserNameFn(token.username ?? '', {
+        const user = await verifyUserNameFn(token.username, {
           issuedAt: token.issuedAt,
           authTime: token.authTime,
         });

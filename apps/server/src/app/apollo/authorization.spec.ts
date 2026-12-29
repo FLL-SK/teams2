@@ -182,7 +182,7 @@ describe('autorizácia s asynchrónnymi kontrolami (regresia #279)', () => {
     const run = (reg: { confirmedOn?: Date }, allow: Parameters<typeof deniedContext>[0]) => {
       const ctx = deniedContext(allow);
       const registration = { id: new ObjectId(), ...registrationDoc(), ...reg };
-      const dsCancel = vi.fn(async () => null);
+      const dsCancel = vi.fn(async () => registration);
       ctx.dataSources = {
         registration: {
           getRegistration: vi.fn(async () => registration),

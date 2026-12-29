@@ -136,23 +136,23 @@ extend type Query {
 }
 
 extend type Mutation {
-  registrationSetInvoiced(id: ID!, date: DateTime, ref: String): Registration
+  registrationSetInvoiced(id: ID!, date: DateTime!, ref: String): Registration
   registrationClearInvoiced(id: ID!): Registration
 
-  registrationSetPaid(id: ID!, date: DateTime): Registration
+  registrationSetPaid(id: ID!, date: DateTime!): Registration
   registrationClearPaid(id: ID!): Registration
 
-  registrationSetConfirmed(id: ID!, date: DateTime): Registration
+  registrationSetConfirmed(id: ID!, date: DateTime!): Registration
   registrationClearConfirmed(id: ID!): Registration
 
-  registrationSetShipmentGroup(id: ID!, group: String): Registration
+  registrationSetShipmentGroup(id: ID!, group: String!): Registration
 
-  registrationSetShipped(id: ID!, date: DateTime): Registration
+  registrationSetShipped(id: ID!, date: DateTime!): Registration
   registrationClearShipped(id: ID!): Registration
 
   registrationSetTeamSize(id: ID!, input: TeamSizeInput!): Registration
 
-  registrationSetTeamSizeConfirmed(id: ID!, date: DateTime): Registration
+  registrationSetTeamSizeConfirmed(id: ID!, date: DateTime!): Registration
   registrationClearTeamSizeConfirmed(id: ID!): Registration
 
   createEventRegistration(

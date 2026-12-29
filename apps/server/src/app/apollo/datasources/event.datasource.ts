@@ -44,19 +44,19 @@ export class EventDataSource extends BaseDataSource {
     return data.map((r) => EventMapper.toEvent(r));
   }
 
-  async getEvent(id: ObjectId): Promise<Event | null> {
+  async getEvent(id: ObjectId | null | undefined): Promise<Event | null> {
     if (!id) return null;
     const event = this.loader.load(id.toString());
     return event;
   }
 
-  async getEvents(filter: EventFilterInput): Promise<Event[]> {
+  async getEvents(filter?: EventFilterInput | null): Promise<Event[]> {
     const log = logBase.extend('getEvents');
     const q: QueryFilter<EventData> = {};
-    if (filter.programId) {
+    if (filter?.programId) {
       q.programId = filter.programId;
     }
-    if (filter.isActive) {
+    if (filter?.isActive) {
       const today = new Date();
       today.setHours(0, 0, 0, 0);
       q.date = { $not: { $lt: today } };
@@ -113,7 +113,7 @@ export class EventDataSource extends BaseDataSource {
     if (teams.length > 0) {
       return null;
     }
-    const u: Partial<EventData> = { deletedOn: new Date(), deletedBy: this.currentUser._id };
+    const u: Partial<EventData> = { deletedOn: new Date(), deletedBy: this.context.user._id };
     const ne = await eventRepository
       .findByIdAndUpdate(eventId, u, { returnDocument: 'after' })
       .exec();
@@ -124,7 +124,7 @@ export class EventDataSource extends BaseDataSource {
     await this.userGuard.require('Undelete event', this.userGuard.isAdmin(), () =>
       this.userGuard.isProgramManagerForEvent(eventId),
     );
-    const u: Partial<EventData> = { deletedOn: null, deletedBy: this.currentUser._id };
+    const u: Partial<EventData> = { deletedOn: null, deletedBy: this.context.user._id };
     const ne = await eventRepository
       .findByIdAndUpdate(eventId, u, { returnDocument: 'after' })
       .exec();
@@ -265,7 +265,7 @@ export class EventDataSource extends BaseDataSource {
     const event = await modifyFoodType(
       eventId,
       { ...foodType, _id: foodType.id },
-      this.currentUser._id,
+      this.context.user._id,
     );
 
     if (!event) {
@@ -342,7 +342,7 @@ export class EventDataSource extends BaseDataSource {
       () => this.userGuard.isProgramManagerForEvent(eventId),
     );
 
-    const ne = await eventRepository.archiveEvent(eventId, this.currentUser._id);
+    const ne = await eventRepository.archiveEvent(eventId, this.context.user._id);
     return EventMapper.toEvent(ne);
   }
 
@@ -354,11 +354,14 @@ export class EventDataSource extends BaseDataSource {
       () => this.userGuard.isProgramManagerForEvent(eventId),
     );
 
-    const ne = await eventRepository.unarchiveEvent(eventId, this.currentUser._id);
+    const ne = await eventRepository.unarchiveEvent(eventId, this.context.user._id);
     return EventMapper.toEvent(ne);
   }
 
-  async toggleEventFoodOrderEnabled(eventId: ObjectId, enable?: boolean): Promise<Event | null> {
+  async toggleEventFoodOrderEnabled(
+    eventId: ObjectId,
+    enable?: boolean | null,
+  ): Promise<Event | null> {
     await this.userGuard.require(
       'Toggle food order enabled',
       this.userGuard.isAdmin(),
@@ -366,7 +369,7 @@ export class EventDataSource extends BaseDataSource {
       () => this.userGuard.isProgramManagerForEvent(eventId),
     );
 
-    const ne = await eventRepository.toggleFoodOrderEnabled(eventId, this.currentUser._id, enable);
+    const ne = await eventRepository.toggleFoodOrderEnabled(eventId, this.context.user._id, enable);
     return EventMapper.toEvent(ne);
   }
 }

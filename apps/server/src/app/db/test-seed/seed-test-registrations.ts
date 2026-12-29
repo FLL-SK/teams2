@@ -91,6 +91,9 @@ const log = logger('testseed:Registrations');
 
 export async function seedTestProgramRegistrations() {
   const adminUser = await userRepository.findOne({ username: admin_username }).exec();
+  if (!adminUser) {
+    throw new Error(`User ${admin_username} not found`);
+  }
   for (const d of seedTestProgramRegistrationData) {
     const p = await programRepository.findOne({ name: d.program }).exec();
     const t = await teamRepository.findOne({ name: d.team }).exec();
@@ -118,6 +121,9 @@ export async function seedTestProgramRegistrations() {
 export async function seedTestRegistrations() {
   const q: Partial<UserData> = { username: admin_username };
   const adminUser = await userRepository.findOne(q).exec();
+  if (!adminUser) {
+    throw new Error(`User ${admin_username} not found`);
+  }
   for (const d of seedTestRegistrationData) {
     const e = await eventRepository.findOne({ name: d.event }).exec();
     if (!e) {
@@ -150,10 +156,9 @@ export async function seedTestRegistrations() {
     };
     const r = await registrationRepository.create(et);
 
-    const p = await programRepository.findOne({ _id: e.programId }).exec();
     let invoiceItems = await invoiceItemRepository.find({ eventId: e._id }).exec();
     if (invoiceItems.length === 0) {
-      invoiceItems = await invoiceItemRepository.find({ programId: p._id }).exec();
+      invoiceItems = await invoiceItemRepository.find({ programId: e.programId }).exec();
     }
     for (const ii of invoiceItems) {
       const iit: NewRecord<InvoiceItemData> = {

@@ -50,7 +50,7 @@ export interface EventModel extends Model<EventData> {
   toggleFoodOrderEnabled(
     eventId: ObjectId,
     userId: ObjectId,
-    enable?: boolean,
+    enable?: boolean | null,
   ): Promise<EventDocument | null>;
 }
 
@@ -131,7 +131,7 @@ schema.static('unarchiveEvent', function (eventId: ObjectId, _userId: ObjectId) 
 
 schema.static(
   'toggleFoodOrderEnabled',
-  function (eventId: ObjectId, userId: ObjectId, enable?: boolean) {
+  function (eventId: ObjectId, userId: ObjectId, enable?: boolean | null) {
     const v =
       typeof enable === 'boolean'
         ? enable

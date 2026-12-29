@@ -21,6 +21,7 @@ import {
   RegistrationData,
   RegistrationDocument,
   registrationRepository,
+  TeamData,
   teamRepository,
   userRepository,
 } from '../models';
@@ -43,6 +44,14 @@ import {
 
 const logLib = logger('domain:Registration');
 
+function createInvoicingAPI(): InvoicingAPI {
+  const { type } = getServerConfig().invoicing;
+  if (type === 'superfaktura') {
+    return new InvoicingAPISuperfaktura();
+  }
+  throw new Error(`Neznámy fakturačný systém ${type}.`);
+}
+
 export async function createRegistrationInvoice(
   registrationId: ObjectId,
   ctx: ApolloContext,
@@ -50,22 +59,23 @@ export async function createRegistrationInvoice(
   // pred odoslaním faktúry do SuperFaktúry – predtým sa oprávnenie overilo až po vytvorení faktúry (#280)
   await ctx.userGuard.require('Create registration invoice', ctx.userGuard.isAdmin());
   const { dataSources } = ctx;
-  const config = getServerConfig();
   const log = logLib.extend('createRegInv');
   log.debug(`registrationId: ${registrationId}`);
 
   const settings = await getAppSettings();
   const reg = await registrationRepository.findById(registrationId).lean().exec();
+  if (!reg) {
+    return { errors: [{ code: 'registration_not_found' }] };
+  }
   const items = await invoiceItemRepository.find({ registrationId }).lean().exec();
 
   const team = await teamRepository.findById(reg.teamId).lean().exec();
+  if (!team) {
+    return { errors: [{ code: 'team_not_found' }] };
+  }
 
   // create invoice
-  let api: InvoicingAPI;
-  if (config.invoicing.type === 'superfaktura') {
-    log.debug('using superfaktura');
-    api = new InvoicingAPISuperfaktura();
-  }
+  const api = createInvoicingAPI();
   const invoicePost = api.constructInvoice(
     `Registrácia tímu ${team.name}`,
     reg.billTo,
@@ -99,12 +109,20 @@ export async function emailRegistrationInvoice(
 ): Promise<RegistrationPayload> {
   await ctx.userGuard.require('Email registration invoice', ctx.userGuard.isAdmin()); // #280
   const { dataSources } = ctx;
-  const config = getServerConfig();
   const log = logLib.extend('emailInv');
   log.debug(`id: ${id}`);
 
   const registration = await registrationRepository.findById(id).lean().exec();
+  if (!registration) {
+    return { errors: [{ code: 'registration_not_found' }] };
+  }
+  if (!registration.invoiceRef) {
+    return { errors: [{ code: 'registration_invoice_not_found' }] };
+  }
   const team = await teamRepository.findById(registration.teamId).lean().exec();
+  if (!team) {
+    return { errors: [{ code: 'team_not_found' }] };
+  }
   const coachEmails = (await dataSources.team.getTeamCoaches(registration.teamId)).map(
     (c) => c.username,
   );
@@ -112,11 +130,7 @@ export async function emailRegistrationInvoice(
   // invoices will be sent bcc to organization's billing email
   const billingEmail = (await getAppSettings())?.billingEmail ?? '';
 
-  let api: InvoicingAPI;
-  if (config.invoicing.type === 'superfaktura') {
-    log.debug('using superfaktura');
-    api = new InvoicingAPISuperfaktura();
-  }
+  const api = createInvoicingAPI();
 
   log.debug('going to send emails to=%s cc=%o', registration.billTo.email, coachEmails);
 
@@ -139,7 +153,7 @@ export async function emailRegistrationInvoice(
   }
 
   const text = `Faktúra odoslaná.  \n1. platiteľ: ${
-    registration.billTo.email
+    registration.billTo.email || '-'
   }  \n2. tréner: ${coachEmails.join(', ')}  `;
 
   await createRegistrationNote(id, text, ctx.user._id);
@@ -169,6 +183,10 @@ export async function getRegistrationFiles(
   log.debug(`registrationId: ${registrationId}`);
   const registration = await registrationRepository.findById(registrationId).lean().exec();
 
+  if (!registration) {
+    return [];
+  }
+
   let accessAllowed = ctx.userGuard.isAdmin();
 
   if (!accessAllowed && registration.confirmedOn && !registration.canceledOn) {
@@ -182,7 +200,6 @@ export async function getRegistrationFiles(
   if (!accessAllowed) {
     log.debug(`not allowed regid=${registrationId}`);
     return [];
-    throw new Error('Access denied getting files for registration');
   }
 
   const pf = await ctx.dataSources.file.getProgramFiles(registration.programId, false);
@@ -242,10 +259,6 @@ export async function cancelRegistration(
 
   const registration = await dataSources.registration.cancelRegistration(id);
 
-  if (!registration) {
-    return null;
-  }
-
   // email notifications
   if (registration.eventId) {
     fireAndForget(
@@ -281,17 +294,13 @@ export async function registerTeamToEvent(
   try {
     // register team to event
     registration = await createEventRegistration(eventId, teamId, input, ctx);
-
-    if (!registration) {
-      return { errors: [{ code: 'registration_failed' }] };
-    }
   } catch (e) {
     return { errors: failureErrors('registration_failed', e, log) };
   }
 
   try {
     // copy invoice items to registration
-    await copyInvoiceItemsToRegistration(registration._id);
+    await copyInvoiceItemsToRegistration(registration);
   } catch (e) {
     log.error('Failed to copy invoice items to registration %s', registration._id);
     return { errors: failureErrors('registration_failed_to_copy_items', e, log) };
@@ -322,17 +331,13 @@ export async function registerTeamToProgram(
   try {
     // register team to event
     registration = await createProgramRegistration(programId, teamId, input, ctx);
-
-    if (!registration) {
-      return { errors: [{ code: 'registration_failed' }] };
-    }
   } catch (e) {
     return { errors: failureErrors('registration_failed', e, log) };
   }
 
   try {
     // copy invoice items to registration
-    await copyInvoiceItemsToRegistration(registration._id);
+    await copyInvoiceItemsToRegistration(registration);
   } catch (e) {
     log.error('Failed to copy invoice items to registration %s', registration._id);
     return { errors: failureErrors('registration_failed_to_copy_items', e, log) };
@@ -344,8 +349,7 @@ export async function registerTeamToProgram(
   return { registration: RegistrationMapper.toRegistration(registration) };
 }
 
-async function copyInvoiceItemsToRegistration(registrationId: ObjectId) {
-  const reg = await registrationRepository.findById(registrationId).lean().exec();
+async function copyInvoiceItemsToRegistration(reg: RegistrationData) {
   const q: Partial<InvoiceItemData> = {};
   if (reg.eventId) {
     q.eventId = reg.eventId;
@@ -358,7 +362,7 @@ async function copyInvoiceItemsToRegistration(registrationId: ObjectId) {
 
   for (const item of items) {
     const ri: NewRecord<InvoiceItemData> = {
-      registrationId,
+      registrationId: reg._id,
       lineNo: item.lineNo,
       text: item.text,
       note: item.note,
@@ -388,6 +392,14 @@ async function findOtherRegisteredEvents(
     .exec();
 }
 
+/** adresy, ktoré registrácia preberá z tímu – bez nich sa nedá vystaviť faktúra ani poslať materiál */
+function getTeamAddresses(team: TeamData): Pick<RegistrationData, 'billTo' | 'shipTo'> {
+  if (!team.billTo || !team.shipTo) {
+    throw new DomainError('team_addresses_missing');
+  }
+  return { billTo: team.billTo, shipTo: team.shipTo };
+}
+
 export async function createEventRegistration(
   eventId: ObjectId,
   teamId: ObjectId,
@@ -406,10 +418,13 @@ export async function createEventRegistration(
   }
 
   const event = await eventRepository.findById(eventId).exec();
+  if (!event) {
+    throw new DomainError('event_not_found');
+  }
   // kapacita podľa aktívnych registrácií (aj nepotvrdených) – rovnako ako počet v klientovi
-  const activeRegistrations = event
-    ? await registrationRepository.countDocuments({ eventId, canceledOn: null }).exec()
-    : 0;
+  const activeRegistrations = await registrationRepository
+    .countDocuments({ eventId, canceledOn: null })
+    .exec();
   // termín, pozvánky, kapacita, zmazaný/archivovaný turnaj – predtým kontroloval iba klient (#283)
   const isAdmin = ctx.userGuard.isAdmin();
   const ruleError =
@@ -432,9 +447,8 @@ export async function createEventRegistration(
     teamId,
     createdOn: new Date(),
     createdBy: ctx.user._id,
-    shipTo: team.shipTo,
-    billTo: team.billTo,
-    type: input.type,
+    ...getTeamAddresses(team),
+    type: input.type ?? 'NORMAL',
     teamsImpacted: 0,
     setCount: 0,
   };
@@ -490,14 +504,16 @@ export async function createProgramRegistration(
     teamId,
     createdOn: new Date(),
     createdBy: ctx.user._id,
-    shipTo: team.shipTo,
-    billTo: team.billTo,
-    type: input.type,
+    ...getTeamAddresses(team),
+    type: input.type ?? 'NORMAL',
     teamsImpacted: 1,
     setCount: 1,
   };
 
   if (input.type === 'CLASS_PACK') {
+    if (input.setCount == null || input.impactedTeamCount == null) {
+      throw new DomainError('wrong_input');
+    }
     newReg.setCount = input.setCount;
     newReg.childrenImpacted = input.impactedChildrenCount;
     newReg.teamsImpacted = input.impactedTeamCount;
@@ -509,26 +525,30 @@ export async function createProgramRegistration(
 }
 
 export async function issueFoodInvoice(registrationId: ObjectId): Promise<RegistrationPayload> {
-  const config = getServerConfig();
   const log = logLib.extend('issueFoodInv');
   log.debug(`registrationId: ${registrationId}`);
 
   const settings = await getAppSettings();
   const reg = await registrationRepository.findById(registrationId).lean().exec();
-  const items = (reg.foodOrder?.items ?? []).map((i) => ({
+  if (!reg) {
+    return { errors: [{ code: 'registration_not_found' }] };
+  }
+  if (!reg.foodOrder) {
+    return { errors: [{ code: 'food_order_not_found' }] };
+  }
+  const items = reg.foodOrder.items.map((i) => ({
     text: i.name,
     quantity: i.quantity,
     unitPrice: i.unitPrice,
   }));
 
   const team = await teamRepository.findById(reg.teamId).lean().exec();
+  if (!team) {
+    return { errors: [{ code: 'team_not_found' }] };
+  }
 
   // create invoice
-  let api: InvoicingAPI;
-  if (config.invoicing.type === 'superfaktura') {
-    log.debug('using superfaktura');
-    api = new InvoicingAPISuperfaktura();
-  }
+  const api = createInvoicingAPI();
   const invoicePost = api.constructInvoice(
     `Stravovanie tímu ${team.name}`,
     reg.foodOrder.billTo,
@@ -567,7 +587,6 @@ export async function emailFoodInvoice(
   ctx: ApolloContext,
 ): Promise<RegistrationPayload> {
   const { dataSources } = ctx;
-  const config = getServerConfig();
   const log = logLib.extend('emailFoodInv');
   log.debug(`id: ${id}`);
 
@@ -589,6 +608,9 @@ export async function emailFoodInvoice(
   }
 
   const team = await teamRepository.findById(registration.teamId).lean().exec();
+  if (!team) {
+    return { errors: [{ code: 'team_not_found' }] };
+  }
   const coachEmails = (await dataSources.team.getTeamCoaches(registration.teamId)).map(
     (c) => c.username,
   );
@@ -596,16 +618,12 @@ export async function emailFoodInvoice(
   // invoices will be sent bcc to organization's billing email
   const billingEmail = (await getAppSettings())?.billingEmail ?? '';
 
-  let api: InvoicingAPI;
-  if (config.invoicing.type === 'superfaktura') {
-    log.debug('using superfaktura');
-    api = new InvoicingAPISuperfaktura();
-  }
+  const api = createInvoicingAPI();
 
   log.debug('going to send emails to=%s cc=%o', registration.billTo.email, coachEmails);
 
   const o: InvoiceEmailOptions = {
-    id: registration.foodOrder?.invoiceRef,
+    id: registration.foodOrder.invoiceRef,
     to: registration.billTo.email ?? '',
     cc: coachEmails.filter((e) => e !== registration.billTo.email),
     subject: `Faktura ${team.name}`,
@@ -623,7 +641,7 @@ export async function emailFoodInvoice(
   }
 
   const text = `Faktúra za stravovanie odoslaná.  \n1. platiteľ: ${
-    registration.billTo.email
+    registration.billTo.email || '-'
   }  \n2. tréner: ${coachEmails.join(', ')}  `;
 
   await createRegistrationNote(id, text, ctx.user._id);
@@ -678,27 +696,16 @@ export async function modifyFoodOrderItem(
 }
 
 export async function notifyFoodItemChanged(
-  reg: RegistrationData,
+  registration: RegistrationData,
   oldItem: OrderData['items'][0],
   changes: Omit<OrderData['items'][0], '_id'>,
   changedBy: ObjectId,
-): Promise<RegistrationPayload> {
+): Promise<void> {
   const log = logLib.extend('notifyFoodItemChanged');
-  log.debug(`id: ${reg._id}`);
-
-  const registration = reg;
-
-  if (!registration) {
-    log.error('registration not found %s', reg);
-    return { errors: [{ code: 'registration_not_found' }] };
-  }
-  if (!registration.foodOrder) {
-    log.error('food order not found %s', reg);
-    return { errors: [{ code: 'food_order_not_found' }] };
-  }
+  log.debug(`id: ${registration._id}`);
 
   const team = await teamRepository.findById(registration.teamId).lean().exec();
-  const coachEmails = (await userRepository.find({ _id: { $in: team.coachesIds } })).map(
+  const coachEmails = (await userRepository.find({ _id: { $in: team?.coachesIds ?? [] } })).map(
     (c) => c.username,
   );
   const event = await eventRepository.findById(registration.eventId).lean().exec();
@@ -712,8 +719,8 @@ export async function notifyFoodItemChanged(
   fireAndForget(
     emailFoodItemChanged({
       emails: coachEmails,
-      eventName: event.name,
-      programName: program.name,
+      eventName: event?.name ?? '',
+      programName: program?.name ?? '',
       oldItem,
       changes,
       regUrl,

@@ -88,7 +88,7 @@ export async function seedTestEvents() {
       nu.date = dt;
     }
 
-    for (const username of d.managers) {
+    for (const username of d.managers ?? []) {
       const u = await userRepository.findOne({ username });
       if (u) {
         nu.managersIds.push(u._id);

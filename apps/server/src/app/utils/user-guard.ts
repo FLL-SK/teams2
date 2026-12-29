@@ -21,8 +21,8 @@ export class UserGuard {
   protected managedTeamIds?: Promise<Set<string>>;
   protected message: string;
 
-  constructor(user: UserDataNoPassword, message?: string) {
-    this.user = user;
+  constructor(user: UserDataNoPassword | null, message?: string) {
+    this.user = user ?? undefined;
     this.message = message || 'Not authorized';
   }
 
@@ -143,7 +143,7 @@ export class UserGuard {
     return (await this.getManagedPrograms()).includes(programId.toString());
   }
 
-  async isProgramManagerForEvent(eventId: ObjectId) {
+  async isProgramManagerForEvent(eventId: ObjectId | null | undefined) {
     if (!this.user || !eventId) {
       return false;
     }

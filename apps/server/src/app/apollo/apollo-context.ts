@@ -17,12 +17,6 @@ export interface AuthProfileData {
   email: string;
 }
 
-export const apolloContextEmpty: ApolloContext = {
-  user: null,
-  userGuard: new UserGuard(null),
-  userTimeZone: 'Europe/Bratislava',
-};
-
 export type ApolloContextDataSources = {
   user: UserDataSource;
   event: EventDataSource;
@@ -37,9 +31,9 @@ export type ApolloContextDataSources = {
 };
 
 export interface ApolloContext {
-  user: UserDataNoPassword | null;
+  user: UserDataNoPassword;
   userGuard: UserGuard;
   userTimeZone: string;
-  dataSources?: ApolloContextDataSources;
+  dataSources: ApolloContextDataSources;
   authProfileData?: AuthProfileData;
 }

@@ -10,11 +10,11 @@ export const queryResolvers: QueryResolvers<ApolloContext> = {
     const registrations = await dataSources.registration.getRegistrations({ teamId, active: true });
     const products = programs
       .filter((p) => !registrations.find((r) => r.programId?.equals(p.id)))
-      .map(ProgramMapper.toProduct)
+      .map((p) => ProgramMapper.toProduct(p))
       .concat(
         events
           .filter((e) => !registrations.find((r) => r.eventId?.equals(e.id)))
-          .map(EventMapper.toProduct),
+          .map((e) => EventMapper.toProduct(e)),
       );
     return products;
   },

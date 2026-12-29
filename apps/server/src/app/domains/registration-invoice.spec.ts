@@ -48,3 +48,28 @@ describe('fakturácia registrácie – oprávnenia (#280)', () => {
     expect(findById).not.toHaveBeenCalled();
   });
 });
+
+describe('fakturácia registrácie – chýbajúce údaje (#296)', () => {
+  const adminCtx = () => {
+    const user = { _id: new ObjectId(), username: 'admin@example.com', isAdmin: true };
+    return { user, userGuard: new UserGuard(user as never) } as unknown as ApolloContext;
+  };
+  const found = (doc: unknown) =>
+    findById.mockReturnValue({ lean: () => ({ exec: async () => doc }) });
+
+  beforeEach(() => vi.clearAllMocks());
+
+  it('neexistujúca registrácia vráti chybu v payloade', async () => {
+    found(null);
+    const expected = { errors: [{ code: 'registration_not_found' }] };
+    expect(await emailRegistrationInvoice(new ObjectId(), adminCtx())).toEqual(expected);
+  });
+
+  it('registráciu bez vystavenej faktúry neposiela do SuperFaktúry', async () => {
+    found({ _id: new ObjectId(), teamId: new ObjectId(), billTo: {} });
+    expect(await emailRegistrationInvoice(new ObjectId(), adminCtx())).toEqual({
+      errors: [{ code: 'registration_invoice_not_found' }],
+    });
+    expect(emailInvoice).not.toHaveBeenCalled();
+  });
+});

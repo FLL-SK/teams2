@@ -19,7 +19,7 @@ export class InvoicingAPISuperfaktura extends InvoicingAPI {
   getHeaders() {
     const config = getServerConfig();
 
-    let a = `SFAPI email=${encodeURIComponent(config.invoicing.sf.email)}`;
+    let a = `SFAPI email=${encodeURIComponent(config.invoicing.sf.email ?? '')}`;
     a += `&apikey=${config.invoicing.sf.apiKey}`;
     a += `&company_id=${config.invoicing.sf.companyId}`;
     a += `&module=${config.invoicing.sf.module}`;
@@ -128,9 +128,11 @@ export class InvoicingAPISuperfaktura extends InvoicingAPI {
       };
     } catch (err) {
       log.error('Error posting invoice to Superfaktura err=%o', err);
-      if (err.response) {
+      if (axios.isAxiosError(err) && err.response) {
         log.error('response=%o', err.response.data);
-        return { status: 'error', error: err.response.data.error_message };
+        // odpoveď proxy alebo výpadku nemusí byť JSON so správou
+        const error = err.response.data?.error_message || `HTTP ${err.response.status}`;
+        return { status: 'error', error };
       } else {
         return { status: 'error', error: 'unknown error ocurred posting invoice to Superfaktura' };
       }

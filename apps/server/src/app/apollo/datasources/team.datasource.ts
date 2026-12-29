@@ -52,7 +52,7 @@ export class TeamDataSource extends BaseDataSource {
     return TeamMapper.toPublicTeam(team);
   }
 
-  async getTeams(filter: TeamFilterInput): Promise<Team[]> {
+  async getTeams(filter?: TeamFilterInput | null): Promise<Team[]> {
     // zoznam všetkých tímov s adresami iba pre admina (#289)
     if (!this.userGuard.isAdmin()) {
       return [];
@@ -72,7 +72,7 @@ export class TeamDataSource extends BaseDataSource {
 
   async createTeam(input: CreateTeamInput): Promise<TeamPayload> {
     const log = logBase.extend('create');
-    const currentUserId = this.currentUser._id;
+    const currentUserId = this.context.user._id;
 
     const t: NewRecord<TeamData> = {
       name: input.name,
@@ -115,7 +115,7 @@ export class TeamDataSource extends BaseDataSource {
     const u = await teamRepository
       .findByIdAndUpdate(
         id,
-        { deletedOn: new Date(), deletedBy: this.currentUser._id },
+        { deletedOn: new Date(), deletedBy: this.context.user._id },
         { returnDocument: 'after' },
       )
       .exec();
@@ -203,7 +203,9 @@ export class TeamDataSource extends BaseDataSource {
     if (!t.coachesIds || t.coachesIds.length === 0) {
       return [];
     }
-    const coaches = await Promise.all(t.coachesIds.map((c) => this.dataSources.user.getUser(c)));
+    const coaches = await Promise.all(
+      t.coachesIds.map((c) => this.context.dataSources.user.getUser(c)),
+    );
     return coaches.filter((c) => !!c);
   }
 
@@ -252,7 +254,7 @@ export class TeamDataSource extends BaseDataSource {
       return [];
     }
 
-    const tags = await Promise.all(t.tagIds.map((c) => this.dataSources.tag.getTag(c)));
+    const tags = await Promise.all(t.tagIds.map((c) => this.context.dataSources.tag.getTag(c)));
 
     return tags.filter((c): c is Tag => !!c && !c.deletedOn); // this filter should remove nulls caused by data incosistency
   }

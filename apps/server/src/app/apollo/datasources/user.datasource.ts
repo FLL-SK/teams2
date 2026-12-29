@@ -30,7 +30,7 @@ export class UserDataSource extends BaseDataSource {
     return data.map((r) => UserMapper.toUser(r));
   }
 
-  async getUser(id?: ObjectId): Promise<User | null> {
+  async getUser(id: ObjectId | null | undefined): Promise<User | null> {
     if (!id) return null;
     const log = logBase.extend('getUser');
     log.debug('id: %s', id);
@@ -42,7 +42,7 @@ export class UserDataSource extends BaseDataSource {
     return UserMapper.toPublicUser(u);
   }
 
-  async getUsers(filter: UserFilterInput): Promise<User[]> {
+  async getUsers(filter?: UserFilterInput | null): Promise<User[]> {
     await this.userGuard.require('Get users', this.userGuard.isAdmin());
 
     const q: QueryFilter<UserData> = {};
@@ -120,7 +120,7 @@ export class UserDataSource extends BaseDataSource {
     const u = await userRepository
       .findByIdAndUpdate(
         id,
-        { deletedOn: new Date(), deletedBy: this.currentUser._id },
+        { deletedOn: new Date(), deletedBy: this.context.user._id },
         { returnDocument: 'after' },
       )
       .lean()
