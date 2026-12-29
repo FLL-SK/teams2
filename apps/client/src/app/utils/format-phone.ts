@@ -5,12 +5,13 @@ export const formatPhone = (phoneNo: string | undefined | null) => {
     return '';
   }
 
-  const cleaned = ('' + phoneNo)
-    .replace(/\D/g, '')
-    .replace(/^00/, '+')
-    .replace(/^0/, '+421')
-    .replace(/^421/, '+421');
-  return cleaned;
+  const digits = phoneNo.replace(/\D/g, '');
+  // medzinárodný tvar – predvoľba (aj zahraničná) zostáva (#300)
+  if (digits && phoneNo.trim().startsWith('+')) {
+    return `+${digits}`;
+  }
+
+  return digits.replace(/^00/, '+').replace(/^0/, '+421').replace(/^421/, '+421');
 };
 
 export const fullAddressNoName = (a?: Omit<Address, '__typename'> | null) =>

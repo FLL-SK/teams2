@@ -12,18 +12,18 @@ interface ExportSourceType {
   type: string;
   setCount?: number | null;
 
-  team: {
+  team: { name: string };
+  event?: { name: string } | null;
+
+  shipTo?: {
     name: string;
-    shipTo?: {
-      name: string;
-      street: string;
-      city: string;
-      zip: string;
-      contactName?: string | null;
-      phone?: string | null;
-      email?: string | null;
-    } | null;
-  };
+    street: string;
+    city: string;
+    zip: string;
+    contactName?: string | null;
+    phone?: string | null;
+    email?: string | null;
+  } | null;
 }
 
 export const fields: Json2AoaInputType<ExportSourceType>[] = [
@@ -66,7 +66,7 @@ export const fields: Json2AoaInputType<ExportSourceType>[] = [
   },
   {
     label: 'Dodacia skupina',
-    id: 'shippingGroup',
+    id: 'shipmentGroup',
   },
   {
     label: 'Adresa-názov',
