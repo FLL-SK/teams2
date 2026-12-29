@@ -2,6 +2,7 @@ import { Box } from 'grommet';
 import { ReactNode } from 'react';
 import styled from 'styled-components';
 import { appLayout, getColor, margins } from '../../theme';
+import { useIsMobile } from '../../utils/use-is-mobile';
 
 const Container = styled(Box)`
   background-color: ${getColor('light-1')};
@@ -29,9 +30,15 @@ interface ListHeaderRowProps {
 
 export function ListHeaderRow(props: ListHeaderRowProps) {
   const { children, justifyContent } = props;
+  const isMobile = useIsMobile();
   return (
     <Container>
-      <Wrapper justifyContent={justifyContent}>{children}</Wrapper>
+      <Wrapper
+        justifyContent={isMobile ? 'stretch' : justifyContent}
+        style={isMobile ? { gridTemplateColumns: 'minmax(0, 1fr)' } : undefined}
+      >
+        {children}
+      </Wrapper>
     </Container>
   );
 }

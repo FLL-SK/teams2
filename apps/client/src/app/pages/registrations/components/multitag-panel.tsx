@@ -2,6 +2,7 @@ import React from 'react';
 import { TagList } from '../../../components/tag-list';
 import { TagFragmentFragment } from '../../../_generated/graphql';
 import { Box, Button } from 'grommet';
+import { useIsMobile } from '../../../utils/use-is-mobile';
 
 interface MultitagPanelProps {
   onAdd: (tagIds: string[]) => unknown;
@@ -10,11 +11,12 @@ interface MultitagPanelProps {
 
 export function MultitagPanel(props: MultitagPanelProps) {
   const { onAdd, onRemove } = props;
+  const isMobile = useIsMobile();
 
   const [selected, setSelected] = React.useState<TagFragmentFragment[]>([]);
 
   return (
-    <Box direction="row" gap="small">
+    <Box direction="row" gap="small" wrap={isMobile} cssGap={isMobile}>
       <Box direction="row" pad="small" background="white">
         <TagList
           tags={selected}
@@ -28,16 +30,16 @@ export function MultitagPanel(props: MultitagPanelProps) {
         />
       </Box>
       <Button
-        plain
+        plain={!isMobile}
         size="small"
-        label="Pridaj"
+        label={isMobile ? 'Pridaj vybraným' : 'Pridaj'}
         tip="Pridaj štítky vybraným tímom"
         onClick={() => onAdd(selected.map((t) => t.id))}
       />
       <Button
-        plain
+        plain={!isMobile}
         size="small"
-        label="Odober"
+        label={isMobile ? 'Odober vybraným' : 'Odober'}
         tip="Odober štítky vybraným tímom"
         onClick={() => onRemove(selected.map((t) => t.id))}
       />

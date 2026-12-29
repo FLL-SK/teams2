@@ -279,3 +279,96 @@ test.describe('obrazovky trénera – údaje sa na telefóne neprekrývajú', ()
     expect(await overlapping(page)).toEqual([]);
   });
 });
+
+test.describe('zoznamy administrátora – karty na telefóne', () => {
+  test.use({ viewport: { width: 360, height: 740 } });
+
+  const TEAM_COUNT = 40;
+  const tag = { __typename: 'Tag', id: 'tag-1', label: 'Škola', color: 'TC5', deletedOn: null };
+  // každý tretí tím má štítok – karty majú rôznu výšku
+  const teams = Array.from({ length: TEAM_COUNT }, (_, i) => ({
+    ...team,
+    id: `team-${i}`,
+    name: `Tím ${String(i).padStart(2, '0')} s veľmi dlhým názvom z Banskej Bystrice`,
+    tags: i % 3 === 0 ? [tag] : [],
+  }));
+  const registrations = teams.map((t, i) => ({
+    ...registration,
+    id: `reg-${i}`,
+    teamId: t.id,
+    team: t,
+    eventId: EVENT_ID,
+    event,
+    confirmedOn: i % 2 === 0 ? registration.confirmedOn : null,
+  }));
+  const admin = { ...user, isAdmin: true };
+
+  const mockAdmin = (page: Page) =>
+    mockApi(page, {
+      user: USER,
+      graphql: {
+        getUser: () => ({ getUser: admin }),
+        getUsers: () => ({ getUsers: [admin] }),
+        getTeams: () => ({ getTeams: teams }),
+        getTags: () => ({ getTags: [tag] }),
+        getPrograms: () => ({ getPrograms: [] }),
+        getProgram: () => ({
+          getProgram: {
+            ...program,
+            regCount: TEAM_COUNT,
+            regUnconfirmed: 0,
+            regNotInvoiced: 0,
+            regUnpaid: 0,
+            regNotShipped: 0,
+            regSetCount: 0,
+            teamsInvolved: 0,
+            events: [],
+            managers: [],
+          },
+        }),
+        getProgramRegistrations: () => ({ getProgramRegistrations: registrations }),
+      },
+    });
+
+  const expectReadable = async (page: Page) => {
+    expect(await overflowing(page)).toEqual([]);
+    expect(await overlapping(page)).toEqual([]);
+  };
+
+  test('tímy a používatelia', async ({ page }) => {
+    await mockAdmin(page);
+    await page.goto('/teams');
+    await expect(page.getByText('Tím 00')).toBeVisible();
+    await expectReadable(page);
+
+    await page.goto('/users');
+    await expect(page.getByText('Jana Nováková · 0905123456')).toBeVisible();
+    await expectReadable(page);
+  });
+
+  test('registrácie – karty, ponuka akcií a hromadné štítky', async ({ page }) => {
+    await mockAdmin(page);
+    await page.goto(`/registrations?p=${PROGRAM_ID}&rt=event`);
+    await expect(page.getByText('Tím 00')).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Registrácia potvrdená' }).first()).toBeVisible();
+    await expectReadable(page);
+
+    await page.getByRole('button', { name: 'Ďalšie akcie' }).click();
+    await page.getByRole('menuitem', { name: 'Hromadné štítky' }).click();
+    await expect(page.getByRole('button', { name: 'Pridaj štítky vybraným tímom' })).toBeVisible();
+    await expect(page.getByRole('checkbox').first()).toBeAttached();
+    await expectReadable(page);
+  });
+
+  test('po otočení telefónu sa výšky kariet prepočítajú', async ({ page }) => {
+    await mockAdmin(page);
+    // na šírku je to rozloženie pre počítač s nižšími riadkami
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.goto(`/registrations?p=${PROGRAM_ID}&rt=event`);
+    await expect(page.getByText('Tím 00')).toBeVisible();
+
+    await page.setViewportSize({ width: 360, height: 740 });
+    await expect(page.getByRole('img', { name: 'Registrácia potvrdená' }).first()).toBeVisible();
+    await expectReadable(page);
+  });
+});

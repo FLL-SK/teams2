@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Box, Button, TextInput, Text } from 'grommet';
+import { Box, Button, Menu, Text } from 'grommet';
 import { useAppUser } from '../../components/app-user/use-app-user';
 import { ErrorPage } from '../../components/error-page';
 import {
@@ -20,7 +20,7 @@ import {
 } from '../../_generated/graphql';
 import { useLazyQuery, useMutation } from '@apollo/client/react';
 import { RegistrationList } from './components/registration-list';
-import { Close, Deliver, Filter, Group, Tag } from 'grommet-icons';
+import { Close, Deliver, Filter, Group, More, Tag } from 'grommet-icons';
 import RegistrationSidebar from './components/registration-sidebar';
 import { BasePage } from '../../components/base-page';
 import RegistrationListFilter, {
@@ -35,11 +35,14 @@ import {
 import { MultitagPanel } from './components/multitag-panel';
 import { Modal } from '../../components/modal';
 import { handleExportRegisteredTeams } from './components/handle-export-regs';
+import { ListSearch } from '../../components/list/list-search';
+import { useIsMobile } from '../../utils/use-is-mobile';
 
 const localStoreFilterEntry = 'registrations-filter';
 
 export function RegistrationsPage() {
   const { isAdmin } = useAppUser();
+  const isMobile = useIsMobile();
   const [selectedReg, setSelectedReg] = useState<string>();
   const [showFilter, setShowFilter] = useState(false);
   const [showCoachesEmails, setShowCoachesEmails] = useState(false);
@@ -210,6 +213,12 @@ export function RegistrationsPage() {
 
   const rowGetter = (index: number) => (index < registrations.length ? registrations[index] : null);
 
+  const exportShipping = () =>
+    exportRegistrationsForShipping(progData?.getProgram.name ?? '', registrations);
+  const exportTeams = () =>
+    handleExportRegisteredTeams(progData?.getProgram.name ?? '', registrations ?? []);
+  const toggleMultiTag = () => setShowMultiTag(!showMultiTag);
+
   if (!isAdmin) {
     return <ErrorPage title="Nemáte oprávnenie na zobrazenie registrácií." />;
   }
@@ -231,48 +240,50 @@ export function RegistrationsPage() {
           selectTeams={{ show: showTeamSelect, teams: selectedTeamIds, onSelect: handleSelectTeam }}
           actionPanel={
             <Box>
-              <Box direction="row" width="100%">
-                <Box width="200px">
-                  <form onSubmit={handleSearchSubmit}>
-                    <TextInput
-                      placeholder="Hľadať názov tímu/mesto"
-                      onChange={({ target }) => setSearchText(target.value)}
-                      value={searchText}
-                      width="auto"
-                    />
-                    <button hidden type="submit" />
-                  </form>
-                </Box>
-                <Button icon={<Close />} onClick={() => setSearchText('')} />
+              <ListSearch
+                placeholder="Hľadať názov tímu/mesto"
+                value={searchText}
+                onChange={setSearchText}
+                onSubmit={handleSearchSubmit}
+                width="200px"
+              >
+                <Button
+                  icon={<Close />}
+                  a11yTitle="Zrušiť hľadanie"
+                  onClick={() => setSearchText('')}
+                />
                 <Button
                   icon={Object.keys(filter).length > 0 ? <Filter color="red" /> : <Filter />}
                   tip="Filter"
+                  a11yTitle="Filter"
                   onClick={() => {
                     setShowFilter(true);
                     setSelectedReg(undefined);
                   }}
                 />
-                <Button
-                  icon={<Deliver />}
-                  tip="Export údajov pre doručenie"
-                  onClick={() =>
-                    exportRegistrationsForShipping(progData?.getProgram.name ?? '', registrations)
-                  }
-                />
-
-                <Button
-                  icon={<Group />}
-                  tip="Export tímov"
-                  onClick={() =>
-                    handleExportRegisteredTeams(
-                      progData?.getProgram.name ?? '',
-                      registrations ?? [],
-                    )
-                  }
-                />
-
-                <Button icon={<Tag />} tip="Tagy" onClick={() => setShowMultiTag(!showMultiTag)} />
-              </Box>
+                {isMobile ? (
+                  <Menu
+                    icon={<More />}
+                    a11yTitle="Ďalšie akcie"
+                    dropAlign={{ top: 'bottom', right: 'right' }}
+                    items={[
+                      { label: 'Export údajov pre doručenie', onClick: exportShipping },
+                      { label: 'Export tímov', onClick: exportTeams },
+                      { label: 'Hromadné štítky', onClick: toggleMultiTag },
+                    ]}
+                  />
+                ) : (
+                  <>
+                    <Button
+                      icon={<Deliver />}
+                      tip="Export údajov pre doručenie"
+                      onClick={exportShipping}
+                    />
+                    <Button icon={<Group />} tip="Export tímov" onClick={exportTeams} />
+                    <Button icon={<Tag />} tip="Tagy" onClick={toggleMultiTag} />
+                  </>
+                )}
+              </ListSearch>
               {showMultiTag && (
                 <Box direction="row">
                   <MultitagPanel
