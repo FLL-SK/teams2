@@ -15,6 +15,7 @@ import {
 } from '../../_generated/graphql';
 import { useMutation, useQuery } from '@apollo/client/react';
 import { useAppUser } from '../../components/app-user/use-app-user';
+import { ButtonRow } from '../../components/button-row';
 
 interface ProgramsPageProps {
   responsiveSize?: string;
@@ -50,7 +51,7 @@ export function ProgramsPage(_props: ProgramsPageProps) {
   return (
     <BasePage title="Programy" loading={loading}>
       <Box gap="medium">
-        <Box direction="row" justify="between">
+        <ButtonRow justify="between">
           <Button
             icon={<Add />}
             onClick={() => setShowAddProgramDialog(true)}
@@ -63,7 +64,7 @@ export function ProgramsPage(_props: ProgramsPageProps) {
             checked={showInactivePrograms}
             onChange={() => setShowInactivePrograms(!showInactivePrograms)}
           />
-        </Box>
+        </ButtonRow>
         <ProgramsList programs={programs} />
       </Box>
       <EditProgramDialog

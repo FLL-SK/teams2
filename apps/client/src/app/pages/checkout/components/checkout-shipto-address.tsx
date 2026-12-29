@@ -4,6 +4,7 @@ import { CheckoutDetails } from './types';
 
 import { AddressForm } from './address-form';
 import { AddressInput } from '../../../_generated/graphql';
+import { ButtonRow } from '../../../components/button-row';
 
 interface CheckoutShipToAddressProps {
   details: CheckoutDetails;
@@ -53,11 +54,11 @@ export function CheckoutShipToAddress(props: CheckoutShipToAddressProps) {
       >
         {!useBillTo && <AddressForm hideOrgRegistration />}
 
-        <Box justify="between" direction="row">
+        <ButtonRow justify="between">
           <Button label="Späť" onClick={prevStep} />
           <Button plain label="Zrušiť" hoverIndicator onClick={cancel} />
           <Button primary label="Pokračovať" type="submit" />
-        </Box>
+        </ButtonRow>
       </Form>
     </Box>
   );

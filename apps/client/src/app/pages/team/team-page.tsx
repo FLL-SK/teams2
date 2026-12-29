@@ -45,6 +45,7 @@ import { NoteList } from '../../components/note-list';
 import { TeamRegistrationsList } from './components/team-registrations';
 import { useNotification } from '../../components/notifications/notification-provider';
 import { PanelTeamCoaches } from './components/panel-team-coaches';
+import { ButtonRow } from '../../components/button-row';
 
 export function TeamPage() {
   const { id } = useParams();
@@ -139,7 +140,7 @@ export function TeamPage() {
         <>
           <PanelGroup>
             {isDeleted && (
-              <Box direction="row" gap="medium" align="center">
+              <ButtonRow gap="medium" align="center">
                 <Text color="status-error">Tím bol deaktivovaný.</Text>
                 {isAdmin() && (
                   <Button
@@ -149,7 +150,7 @@ export function TeamPage() {
                     onClick={() => undeleteTeam({ variables: { id } })}
                   />
                 )}
-              </Box>
+              </ButtonRow>
             )}
 
             <Panel title="Detaily tímu" gap="small">
@@ -157,7 +158,7 @@ export function TeamPage() {
                 <LabelValue label="Názov tímu" value={team.name} />
                 <LabelValue label="Zriaďovateľ" value={fullAddress(team.address)} />
               </LabelValueGroup>
-              <Box direction="row" gap="small">
+              <ButtonRow>
                 <Button
                   label="Zmeniť"
                   onClick={() => setShowEditDialog(true)}
@@ -171,11 +172,11 @@ export function TeamPage() {
                     disabled={registrations.length > 0}
                   />
                 )}
-              </Box>
+              </ButtonRow>
             </Panel>
 
             <Panel title="Registrácie" gap="small">
-              <Box direction="row" justify="between">
+              <ButtonRow justify="between">
                 <Button
                   label="Registrovať tím do programu"
                   onClick={() => navigate(appPath.registerProgram(id))}
@@ -187,7 +188,7 @@ export function TeamPage() {
                   defaultChecked={showInactiveRegistrations}
                   onChange={({ target }) => setShowInactiveRegistrations(target.checked)}
                 />
-              </Box>
+              </ButtonRow>
               <TeamRegistrationsList
                 registrations={registrations}
                 includeInactive={showInactiveRegistrations}

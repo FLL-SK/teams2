@@ -39,6 +39,7 @@ import { useNotification } from '../../components/notifications/notification-pro
 import { isNil, omitBy } from 'lodash';
 import { formatDate } from '@teams2/dateutils';
 import { ListRow2 } from '../../components/list-row';
+import { ButtonRow } from '../../components/button-row';
 
 export function ProfilePage() {
   const { id } = useParams();
@@ -127,7 +128,7 @@ export function ProfilePage() {
         <>
           <PanelGroup>
             {isDeleted && (
-              <Box direction="row" align="center" gap="medium">
+              <ButtonRow align="center" gap="medium">
                 <Text color="status-critical">Profil bol deaktivovaný</Text>
                 {isAdmin() && (
                   <Button
@@ -137,7 +138,7 @@ export function ProfilePage() {
                     onClick={() => undeleteUser({ variables: { id: profile.id } })}
                   />
                 )}
-              </Box>
+              </ButtonRow>
             )}
             <Panel title="Detaily" gap="small">
               <LabelValueGroup direction="row" labelWidth="200px" gap="medium">
@@ -165,7 +166,7 @@ export function ProfilePage() {
                 )}
               </LabelValueGroup>
 
-              <Box direction="row" gap="small" margin={{ top: 'small' }}>
+              <ButtonRow margin={{ top: 'small' }}>
                 {isSuperAdmin() && !profile.isAdmin && (
                   <Button
                     label="Pridaj práva admin"
@@ -197,7 +198,7 @@ export function ProfilePage() {
                       onClick={() => deleteUser({ variables: { id: profile.id } })}
                     />
                   )}
-              </Box>
+              </ButtonRow>
             </Panel>
             {canEdit && (
               <Panel title="Manažované tímy">

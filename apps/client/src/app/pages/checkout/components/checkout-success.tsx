@@ -4,6 +4,7 @@ import { Panel } from '../../../components/panel';
 import { TeamFragmentFragment } from '../../../_generated/graphql';
 import { CheckoutDetails } from './types';
 import { LabelValueGroup } from '../../../components/label-value-group';
+import { ButtonRow } from '../../../components/button-row';
 
 interface CheckoutSuccessProps {
   team: TeamFragmentFragment;
@@ -35,9 +36,9 @@ export function CheckoutSuccess(props: CheckoutSuccessProps) {
         </Paragraph>
       )}
 
-      <Box justify="between" direction="row">
+      <ButtonRow justify="between">
         <Button primary label="Dokončiť" onClick={nextStep} />
-      </Box>
+      </ButtonRow>
     </Box>
   );
 }

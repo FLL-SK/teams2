@@ -14,6 +14,7 @@ import {
 import { RegistrationType } from '../../../_generated/graphql';
 import { CheckoutDetails } from './types';
 import styled from 'styled-components';
+import { ButtonRow } from '../../../components/button-row';
 
 interface CheckoutSelectTypeProps {
   details: CheckoutDetails;
@@ -145,11 +146,11 @@ export function CheckoutSelectType(props: CheckoutSelectTypeProps) {
           </Grid>
         )}
 
-        <Box justify="between" direction="row">
+        <ButtonRow justify="between">
           <Button label="Späť" onClick={prevStep} />
           <Button plain label="Zrušiť" hoverIndicator onClick={cancel} />
           <Button primary label="Pokračovať" type="submit" />
-        </Box>
+        </ButtonRow>
       </Form>
     </Box>
   );

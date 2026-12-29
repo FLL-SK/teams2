@@ -13,6 +13,7 @@ import { Modal } from '../../../components/modal';
 import { useAppUser } from '../../../components/app-user/use-app-user';
 import { handleExportForEventHub } from './handle-export-for-eventhub';
 import { ManageEventInvitesDialog } from './manage-event-invites-dialog';
+import { ButtonRow } from '../../../components/button-row';
 
 interface PanelEventTeamsProps {
   event: EventFragmentFragment;
@@ -106,7 +107,7 @@ export function PanelEventTeams(props: PanelEventTeamsProps) {
       </Box>
 
       {canEdit && (
-        <Box direction="row" gap="small">
+        <ButtonRow>
           <Button
             label="Export tímov"
             onClick={() =>
@@ -121,7 +122,7 @@ export function PanelEventTeams(props: PanelEventTeamsProps) {
               handleExportForEventHub(event?.program.name ?? '', event.name, regs ?? [])
             }
           />
-        </Box>
+        </ButtonRow>
       )}
 
       <Modal

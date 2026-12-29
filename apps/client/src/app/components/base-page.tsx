@@ -1,6 +1,8 @@
 import React from 'react';
-import { Box, Text, ResponsiveContext, Spinner, Grid } from 'grommet';
-import { MainMenu } from './main-menu';
+import { Box, Button, Text, Spinner, Grid } from 'grommet';
+import { Menu as MenuIcon } from 'grommet-icons';
+import { MainMenu, MobileMenu } from './main-menu';
+import { useIsMobile } from '../utils/use-is-mobile';
 import styled from 'styled-components';
 import { ForceGdprDialog } from './dialogs/force-gdpr';
 import {
@@ -38,6 +40,8 @@ const PageTitle = ({ title }: { title?: string }) => (
 
 export function BasePage(props: BasePageProps) {
   const { children, title, loading } = props;
+  const isMobile = useIsMobile();
+  const [showMenu, setShowMenu] = React.useState(false);
 
   const { data: unconfirmedRegs } = useQuery<
     GetRegistrationsCountQuery,
@@ -75,18 +79,38 @@ export function BasePage(props: BasePageProps) {
     unshipped: unshippedRegs?.getRegistrationsCount ?? 0,
   };
 
+  // Jedna štruktúra pre obe rozloženia – pri otočení telefónu sa zmení iba vzhľad a obsah stránky
+  // (napr. rozpísaný formulár) sa nevytvorí nanovo.
   return (
-    <ResponsiveContext.Consumer>
-      {(responsiveSize) => (
-        <Grid columns={['150px', 'auto']}>
-          <MainMenu responsiveSize={responsiveSize} regCount={regCount} />
-          <PageWrapper pad="medium">
-            <PageTitle title={title} />
-            {loading ? <Spinner /> : <PageContent>{children}</PageContent>}
-          </PageWrapper>
-          <ForceGdprDialog />
-        </Grid>
+    <Grid
+      columns={isMobile ? [['0', '1fr']] : ['150px', 'auto']}
+      rows={isMobile ? ['auto', '1fr'] : undefined}
+      style={isMobile ? { minHeight: '100dvh' } : undefined}
+    >
+      {isMobile ? (
+        <Box
+          as="header"
+          direction="row"
+          align="center"
+          background="brandLighter"
+          style={{ position: 'sticky', top: 0, zIndex: 10 }}
+        >
+          <Button icon={<MenuIcon />} onClick={() => setShowMenu(true)} a11yTitle="Otvoriť menu" />
+          <Text size="large" weight="bold" style={{ overflowWrap: 'anywhere' }}>
+            {title}
+          </Text>
+        </Box>
+      ) : (
+        <MainMenu regCount={regCount} />
       )}
-    </ResponsiveContext.Consumer>
+      <PageWrapper pad={isMobile ? 'small' : 'medium'}>
+        {!isMobile && <PageTitle title={title} />}
+        {loading ? <Spinner /> : <PageContent>{children}</PageContent>}
+      </PageWrapper>
+      {isMobile && showMenu && (
+        <MobileMenu regCount={regCount} onClose={() => setShowMenu(false)} />
+      )}
+      <ForceGdprDialog />
+    </Grid>
   );
 }

@@ -8,6 +8,7 @@ import {
 import { useQuery } from '@apollo/client/react';
 import { GetProgramsDocument } from '../../../_generated/graphql';
 import { CheckoutDetails } from './types';
+import { ButtonRow } from '../../../components/button-row';
 
 interface CheckoutSelectProgramProps {
   details: CheckoutDetails;
@@ -50,11 +51,11 @@ export function CheckoutSelectProgram(props: CheckoutSelectProgramProps) {
           showNotice
         />
       ))}
-      <Box justify="between" direction="row">
+      <ButtonRow justify="between">
         <Button label="Späť" onClick={prevStep} />
         <Button plain label="Zrušiť" hoverIndicator onClick={cancel} />
         <Button primary label="Pokračovať" onClick={nextStep} disabled={!details.program?.id} />
-      </Box>
+      </ButtonRow>
     </Box>
   );
 }

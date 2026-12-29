@@ -25,6 +25,7 @@ import { useNotification } from '../../../components/notifications/notification-
 import { useAppUser } from '../../../components/app-user/use-app-user';
 import { FieldConfirmedOn } from '../../registrations/components/field-confirmedOn';
 import { EditRegistrationTypeDialog } from '../../../components/dialogs/edit-registration-type-dialog';
+import { ButtonRow } from '../../../components/button-row';
 
 interface PanelRegistrationDetailsProps {
   registration: RegistrationFragmentFragment;
@@ -114,7 +115,7 @@ export function PanelRegistrationDetails(props: PanelRegistrationDetailsProps) {
         </Box>
       </Box>
       {!reg.canceledOn && !readOnly && (
-        <Box direction="row" gap="small">
+        <ButtonRow>
           <Button
             label="Zrušiť registráciu"
             onClick={() => setAskUnregisterTeam(true)}
@@ -129,7 +130,7 @@ export function PanelRegistrationDetails(props: PanelRegistrationDetailsProps) {
           )}
 
           <Button label="Zmeniť typ" onClick={() => setChangeRegType(true)} disabled={!isAdmin()} />
-        </Box>
+        </ButtonRow>
       )}
 
       {askUnregisterTeam && (
