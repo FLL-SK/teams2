@@ -1,4 +1,5 @@
 import { BaseDataSource } from './_base.datasource';
+import { omitNulls } from '../../utils/omit-nulls';
 import { fireAndForget } from '../../utils/fire-and-forget';
 import { ObjectId } from 'mongodb';
 import {
@@ -28,20 +29,20 @@ import { emailProgramManagerAdded } from '../../utils/emails';
 const logBase = logger('DS:Program');
 
 export class ProgramDataSource extends BaseDataSource {
-  declare private loader: Dataloader<string, Program, string>;
+  declare private loader: Dataloader<string, Program | null, string>;
 
   protected override _initialize() {
     this.loader = new Dataloader(this.loaderFn.bind(this));
   }
 
-  private async loaderFn(ids: string[]): Promise<Program[]> {
+  private async loaderFn(ids: readonly string[]): Promise<(Program | null)[]> {
     const oids = ids.map((id) => new ObjectId(id));
     const rec = await programRepository.find({ _id: { $in: ids } }).exec();
     const data = oids.map((id) => rec.find((e) => e._id.equals(id)) ?? null);
-    return data.map(ProgramMapper.toProgram.bind(this));
+    return data.map((r) => ProgramMapper.toProgram(r));
   }
 
-  async getProgram(id: ObjectId): Promise<Program> {
+  async getProgram(id: ObjectId): Promise<Program | null> {
     if (!id) return null;
     const log = logBase.extend('getP');
     log.debug('id=%s', id);
@@ -55,7 +56,7 @@ export class ProgramDataSource extends BaseDataSource {
     log.debug('getting prgs');
     const programs = await programRepository.findPrograms(filter ?? {});
     log.debug('getting prgs - done');
-    return programs.map(ProgramMapper.toProgram);
+    return programs.map((r) => ProgramMapper.toProgram(r));
   }
 
   async createProgram(input: CreateProgramInput): Promise<ProgramPayload> {
@@ -74,12 +75,18 @@ export class ProgramDataSource extends BaseDataSource {
   async updateProgram(id: ObjectId, input: UpdateProgramInput): Promise<ProgramPayload> {
     await this.userGuard.require('Update program', this.userGuard.isAdmin());
 
-    const u: Partial<ProgramData> = input;
+    const u: Partial<ProgramData> = omitNulls(
+      input,
+      'name',
+      'startDate',
+      'endDate',
+      'regTypesAllowed',
+    );
     const nu = await programRepository.findByIdAndUpdate(id, u, { returnDocument: 'after' }).exec();
     return { program: ProgramMapper.toProgram(nu) };
   }
 
-  async deleteProgram(id: ObjectId): Promise<Program> {
+  async deleteProgram(id: ObjectId): Promise<Program | null> {
     await this.userGuard.require('Delete program', this.userGuard.isAdmin());
 
     // soft delete (#285) – natvrdo zmazaný program nechal osirelé turnaje, registrácie a súbory
@@ -97,7 +104,7 @@ export class ProgramDataSource extends BaseDataSource {
     return ProgramMapper.toProgram(u);
   }
 
-  async undeleteProgram(id: ObjectId): Promise<Program> {
+  async undeleteProgram(id: ObjectId): Promise<Program | null> {
     await this.userGuard.require('Undelete program', this.userGuard.isAdmin());
 
     const u = await programRepository
@@ -121,7 +128,7 @@ export class ProgramDataSource extends BaseDataSource {
     return programs.map((t) => ProgramMapper.toProgram(t));
   }
 
-  async addProgramManager(programId: ObjectId, userId: ObjectId): Promise<Program> {
+  async addProgramManager(programId: ObjectId, userId: ObjectId): Promise<Program | null> {
     await this.userGuard.require('Add program manager', this.userGuard.isAdmin());
 
     const u: UpdateQuery<ProgramData> = { $addToSet: { managersIds: userId } };
@@ -134,7 +141,7 @@ export class ProgramDataSource extends BaseDataSource {
     return ProgramMapper.toProgram(program);
   }
 
-  async removeProgramManager(programId: ObjectId, userId: ObjectId): Promise<Program> {
+  async removeProgramManager(programId: ObjectId, userId: ObjectId): Promise<Program | null> {
     await this.userGuard.require('Remove program manager', this.userGuard.isAdmin());
 
     const program = await programRepository
@@ -158,7 +165,7 @@ export class ProgramDataSource extends BaseDataSource {
     const users = await Promise.all(
       program.managersIds.map(async (u) => userRepository.findById(u).exec()),
     );
-    return users.filter((u) => !!u).map(UserMapper.toUser);
+    return users.filter((u) => !!u).map((r) => UserMapper.toUser(r));
   }
 
   async getProgramEvents(programId: ObjectId): Promise<Event[]> {
@@ -168,6 +175,6 @@ export class ProgramDataSource extends BaseDataSource {
     }
 
     const events = await eventRepository.findEventsForProgram(programId);
-    return events.map(EventMapper.toEvent);
+    return events.map((r) => EventMapper.toEvent(r));
   }
 }

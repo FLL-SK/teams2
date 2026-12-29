@@ -10,9 +10,9 @@ export interface TeamData {
   coachesIds: ObjectId[];
   tagIds: ObjectId[];
   address: AddressData;
-  billTo?: AddressData;
-  shipTo?: AddressData;
-  useBillTo?: boolean;
+  billTo?: AddressData | null;
+  shipTo?: AddressData | null;
+  useBillTo?: boolean | null;
   createdOn: Date;
   deletedOn?: Date | null;
   deletedBy?: ObjectId | null;

@@ -34,20 +34,20 @@ import { formatTeamNo } from '../../utils/format-teamNo';
 import { priceFoodOrderItems } from '../../domains/registration-rules';
 
 export class RegistrationDataSource extends BaseDataSource {
-  declare private loader: Dataloader<string, Registration, string>;
+  declare private loader: Dataloader<string, Registration | null, string>;
 
   protected override _initialize() {
     this.loader = new Dataloader(this.loaderFn.bind(this));
   }
 
-  private async loaderFn(ids: string[]): Promise<Registration[]> {
+  private async loaderFn(ids: readonly string[]): Promise<(Registration | null)[]> {
     const oids = ids.map((id) => new ObjectId(id));
     const rec = await registrationRepository.find({ _id: { $in: ids } }).exec();
     const data = oids.map((id) => rec.find((e) => e._id.equals(id)) ?? null);
-    return data.map(RegistrationMapper.toRegistration.bind(this));
+    return data.map((r) => RegistrationMapper.toRegistration(r));
   }
 
-  async getRegistration(id: ObjectId): Promise<Registration> {
+  async getRegistration(id: ObjectId): Promise<Registration | null> {
     if (!id) return null;
     const reg = await this.loader.load(id.toString());
     // registráciu vidí iba admin, tréner tímu a správca programu/turnaja (#289)
@@ -55,6 +55,15 @@ export class RegistrationDataSource extends BaseDataSource {
       return null;
     }
     return reg;
+  }
+
+  /** registrácia na úpravu; ak neexistuje, vyhodí zrozumiteľnú chybu (#296) */
+  private async findForUpdate(id: ObjectId) {
+    const r = await registrationRepository.findById(id).exec();
+    if (!r) {
+      throw new Error('Registrácia nenájdená');
+    }
+    return r;
   }
 
   /** ponechá iba registrácie, ktoré smie používateľ čítať (#289) */
@@ -81,7 +90,7 @@ export class RegistrationDataSource extends BaseDataSource {
       q.teamId = filter.teamId;
     }
     const regs = await registrationRepository.find(q).exec();
-    return this.onlyReadable(regs.map(RegistrationMapper.toRegistration));
+    return this.onlyReadable(regs.map((r) => RegistrationMapper.toRegistration(r)));
   }
 
   async getRegistrationGroups(filter: RegistrationFilter): Promise<RegistrationGroup[]> {
@@ -90,7 +99,7 @@ export class RegistrationDataSource extends BaseDataSource {
     return regsCount;
   }
 
-  async updateRegistration(id: ObjectId, input: RegistrationInput): Promise<Registration> {
+  async updateRegistration(id: ObjectId, input: RegistrationInput): Promise<Registration | null> {
     await this.userGuard.require('Update registration', this.userGuard.isAdmin());
     const u: UpdateQuery<RegistrationData> = {
       type: input.type,
@@ -105,7 +114,7 @@ export class RegistrationDataSource extends BaseDataSource {
   }
 
   async cancelRegistration(id: ObjectId): Promise<Registration> {
-    const registration = await registrationRepository.findById(id).exec();
+    const registration = await this.findForUpdate(id);
     await this.userGuard.require(
       'Cancel registration',
       this.userGuard.isAdmin(),
@@ -118,12 +127,12 @@ export class RegistrationDataSource extends BaseDataSource {
     // removeFoodOrder má prísnejšie pravidlá a pre správcu programu by zlyhal)
     const hadFoodOrder = !!registration.foodOrder;
     registration.canceledOn = new Date();
-    registration.canceledBy = this.context.user._id;
+    registration.canceledBy = this.currentUser._id;
     registration.foodOrder = null;
     await registration.save();
     if (hadFoodOrder) {
       fireAndForget(
-        emailFoodOrderRemoved(registration, this.context.user.username),
+        emailFoodOrderRemoved(registration, this.currentUser.username),
         'emailFoodOrderRemoved',
       );
     }
@@ -133,7 +142,7 @@ export class RegistrationDataSource extends BaseDataSource {
 
   async changeRegisteredEvent(regId: ObjectId, newEventId: ObjectId): Promise<Registration> {
     await this.userGuard.require('Change registered event', this.userGuard.isAdmin());
-    const registration = await registrationRepository.findById(regId).exec();
+    const registration = await this.findForUpdate(regId);
     const newEvent = await eventRepository.findById(newEventId).exec();
     if (!newEvent) {
       throw new Error('Turnaj nebol nájdený');
@@ -151,7 +160,7 @@ export class RegistrationDataSource extends BaseDataSource {
       .find({ eventId, canceledOn: null })
       .sort({ createdOn: 1 })
       .exec();
-    return this.onlyReadable(regs.map(RegistrationMapper.toRegistration));
+    return this.onlyReadable(regs.map((r) => RegistrationMapper.toRegistration(r)));
   }
 
   async getEventRegistrationsCount(eventId: ObjectId): Promise<number> {
@@ -168,7 +177,7 @@ export class RegistrationDataSource extends BaseDataSource {
       q.confirmedOn = { $ne: null };
     }
     const regs = await registrationRepository.find(q).sort({ createdOn: 1 }).exec();
-    const mapped = regs.map(RegistrationMapper.toRegistration);
+    const mapped = regs.map((r) => RegistrationMapper.toRegistration(r));
     // správca turnaja v programe potrebuje zoznam registrovaných tímov na pozvánky (turnaj na pozvanie)
     if (await this.userGuard.isEventManagerInProgram(programId)) {
       return mapped;
@@ -187,7 +196,7 @@ export class RegistrationDataSource extends BaseDataSource {
     id: ObjectId,
     invoiceIssuedOn?: Date,
     invoiceRef?: string,
-  ): Promise<Registration> {
+  ): Promise<Registration | null> {
     await this.userGuard.require('Set invoiced on', this.userGuard.isAdmin());
 
     const registration = await registrationRepository
@@ -196,26 +205,7 @@ export class RegistrationDataSource extends BaseDataSource {
     return RegistrationMapper.toRegistration(registration);
   }
 
-  async setFoodInvoicedOn(
-    id: ObjectId,
-    invoiceIssuedOn?: Date,
-    invoiceRef?: string,
-  ): Promise<Registration> {
-    await this.userGuard.require('Set invoiced on', this.userGuard.isAdmin());
-
-    const q: UpdateQuery<RegistrationData> = {
-      foodOrder: {
-        invoicedOn: invoiceIssuedOn,
-        invoiceRef,
-      },
-    };
-    const registration = await registrationRepository
-      .findByIdAndUpdate(id, q, { returnDocument: 'after' })
-      .exec();
-    return RegistrationMapper.toRegistration(registration);
-  }
-
-  async clearInvoicedOn(id: ObjectId): Promise<Registration> {
+  async clearInvoicedOn(id: ObjectId): Promise<Registration | null> {
     await this.userGuard.require('Clear invoiced on', this.userGuard.isAdmin());
 
     const registration = await registrationRepository
@@ -224,7 +214,7 @@ export class RegistrationDataSource extends BaseDataSource {
     return RegistrationMapper.toRegistration(registration);
   }
 
-  async setPaidOn(id: ObjectId, paidOn: Date): Promise<Registration> {
+  async setPaidOn(id: ObjectId, paidOn: Date): Promise<Registration | null> {
     await this.userGuard.require('Set paid on', this.userGuard.isAdmin());
 
     const registration = await registrationRepository
@@ -233,7 +223,7 @@ export class RegistrationDataSource extends BaseDataSource {
     return RegistrationMapper.toRegistration(registration);
   }
 
-  async clearPaidOn(id: ObjectId): Promise<Registration> {
+  async clearPaidOn(id: ObjectId): Promise<Registration | null> {
     await this.userGuard.require('Clear paid on', this.userGuard.isAdmin());
 
     const registration = await registrationRepository
@@ -242,7 +232,7 @@ export class RegistrationDataSource extends BaseDataSource {
     return RegistrationMapper.toRegistration(registration);
   }
 
-  async setShippedOn(id: ObjectId, shippedOn: Date): Promise<Registration> {
+  async setShippedOn(id: ObjectId, shippedOn: Date): Promise<Registration | null> {
     await this.userGuard.require('Set shipped on', this.userGuard.isAdmin());
 
     const registration = await registrationRepository
@@ -251,7 +241,7 @@ export class RegistrationDataSource extends BaseDataSource {
     return RegistrationMapper.toRegistration(registration);
   }
 
-  async clearShippedOn(id: ObjectId): Promise<Registration> {
+  async clearShippedOn(id: ObjectId): Promise<Registration | null> {
     await this.userGuard.require('Clear shipped on', this.userGuard.isAdmin());
 
     const registration = await registrationRepository
@@ -260,7 +250,7 @@ export class RegistrationDataSource extends BaseDataSource {
     return RegistrationMapper.toRegistration(registration);
   }
 
-  async setShipmentGroup(id: ObjectId, shipmentGroup: string): Promise<Registration> {
+  async setShipmentGroup(id: ObjectId, shipmentGroup: string): Promise<Registration | null> {
     await this.userGuard.require('Set shipment group', this.userGuard.isAdmin());
 
     const registration = await registrationRepository
@@ -270,7 +260,7 @@ export class RegistrationDataSource extends BaseDataSource {
   }
 
   async setTeamSize(id: ObjectId, input: TeamSizeInput): Promise<Registration> {
-    const r = await registrationRepository.findById(id).exec();
+    const r = await this.findForUpdate(id);
     await this.userGuard.require('Set team size', this.userGuard.isAdmin(), () =>
       this.userGuard.isCoach(r.teamId),
     );
@@ -288,23 +278,26 @@ export class RegistrationDataSource extends BaseDataSource {
   }
 
   async setTeamSizeConfirmedOn(id: ObjectId, date: Date): Promise<Registration> {
-    const r = await registrationRepository.findById(id).exec();
+    const r = await this.findForUpdate(id);
     await this.userGuard.require('Set team size confirmed on', this.userGuard.isAdmin(), () =>
       this.userGuard.isCoach(r.teamId),
     );
     r.sizeConfirmedOn = date;
     await r.save();
 
-    fireAndForget(
-      emailTeamSizeConfirmed(r._id, r.eventId, r.teamId, this.context.user.username),
-      'emailTeamSizeConfirmed',
-    );
+    // registrácia do programu turnaj nemá – e-mail oznamuje veľkosť tímu pre turnaj
+    if (r.eventId) {
+      fireAndForget(
+        emailTeamSizeConfirmed(r._id, r.eventId, r.teamId, this.currentUser.username),
+        'emailTeamSizeConfirmed',
+      );
+    }
 
     return RegistrationMapper.toRegistration(r);
   }
 
   async clearTeamSizeConfirmedOn(id: ObjectId): Promise<Registration> {
-    const r = await registrationRepository.findById(id).exec();
+    const r = await this.findForUpdate(id);
     await this.userGuard.require('Clear team size confirmed on', this.userGuard.isAdmin(), () =>
       this.userGuard.isCoach(r.teamId),
     );
@@ -316,18 +309,18 @@ export class RegistrationDataSource extends BaseDataSource {
   async setConfirmedOn(id: ObjectId, confirmedOn: Date): Promise<Registration> {
     await this.userGuard.require('Set confirmed on', this.userGuard.isAdmin());
 
-    let r = await registrationRepository.findById(id).exec();
+    const reg = await this.findForUpdate(id);
 
-    let teamNo = 'xxx';
-    if (!r.eventId) {
-      const tn = await programRepository.incrementTeamRegSequence(r.programId);
+    let teamNo: RegistrationData['teamNo'];
+    if (!reg.eventId) {
+      const tn = await programRepository.incrementTeamRegSequence(reg.programId);
       teamNo = formatTeamNo(tn);
     } else {
       // get teamNo from program registration
       const q: Partial<RegistrationData> = {
-        programId: r.programId,
+        programId: reg.programId,
         eventId: null,
-        teamId: r.teamId,
+        teamId: reg.teamId,
         canceledOn: null,
       };
       const pr = await registrationRepository.findOne(q).exec();
@@ -341,23 +334,28 @@ export class RegistrationDataSource extends BaseDataSource {
       confirmedOn,
       teamNo,
     };
-    r = await registrationRepository.findByIdAndUpdate(id, u, { returnDocument: 'after' }).exec();
+    const r = await registrationRepository
+      .findByIdAndUpdate(id, u, { returnDocument: 'after' })
+      .exec();
+    if (!r) {
+      throw new Error('Registrácia nenájdená');
+    }
 
     if (r.eventId) {
       fireAndForget(
-        emailEventRegistrationConfirmed(r._id, r.eventId, r.teamId, this.context.user.username),
+        emailEventRegistrationConfirmed(r._id, r.eventId, r.teamId, this.currentUser.username),
         'emailEventRegistrationConfirmed',
       );
     } else {
       fireAndForget(
-        emailProgramRegistrationConfirmed(r._id, r.programId, r.teamId, this.context.user.username),
+        emailProgramRegistrationConfirmed(r._id, r.programId, r.teamId, this.currentUser.username),
         'emailProgramRegistrationConfirmed',
       );
     }
     return RegistrationMapper.toRegistration(r);
   }
 
-  async clearConfirmedOn(id: ObjectId): Promise<Registration> {
+  async clearConfirmedOn(id: ObjectId): Promise<Registration | null> {
     await this.userGuard.require('Clear confirmed on', this.userGuard.isAdmin());
 
     const registration = await registrationRepository
@@ -367,10 +365,7 @@ export class RegistrationDataSource extends BaseDataSource {
   }
 
   async updateFoodOrder(regId: ObjectId, orderData: OrderInput): Promise<RegistrationPayload> {
-    const r = await registrationRepository.findById(regId).exec();
-    if (!r) {
-      throw new Error('Registrácia nenájdená');
-    }
+    const r = await this.findForUpdate(regId);
 
     const e = await eventRepository.findById(r.eventId).exec();
     if (!e) {
@@ -415,17 +410,13 @@ export class RegistrationDataSource extends BaseDataSource {
     r.foodOrder = no;
     await r.save();
 
-    fireAndForget(emailFoodOrderUpdated(r, this.context.user.username), 'emailFoodOrderUpdated');
+    fireAndForget(emailFoodOrderUpdated(r, this.currentUser.username), 'emailFoodOrderUpdated');
 
     return { registration: RegistrationMapper.toRegistration(r) };
   }
 
   async removeFoodOrder(regId: ObjectId): Promise<RegistrationPayload> {
-    const r = await registrationRepository.findById(regId).exec();
-
-    if (!r) {
-      throw new Error('Registration not found');
-    }
+    const r = await this.findForUpdate(regId);
     await this.userGuard.require(
       'Remove food order',
       this.userGuard.isAdmin(),
@@ -441,7 +432,7 @@ export class RegistrationDataSource extends BaseDataSource {
     r.foodOrder = null;
     await r.save();
 
-    fireAndForget(emailFoodOrderRemoved(r, this.context.user.username), 'emailFoodOrderRemoved');
+    fireAndForget(emailFoodOrderRemoved(r, this.currentUser.username), 'emailFoodOrderRemoved');
 
     return { registration: RegistrationMapper.toRegistration(r) };
   }
@@ -510,8 +501,8 @@ export class RegistrationDataSource extends BaseDataSource {
           .find({ _id: { $in: team.coachesIds }, deletedOn: null }, { _id: 1 })
           .sort({ username: 1 })
           .exec();
-        const cp = c.map((u) => this.context.dataSources.user.getUser(u._id));
-        t.coaches = await Promise.all(cp);
+        const cp = c.map((u) => this.dataSources.user.getUser(u._id));
+        t.coaches = (await Promise.all(cp)).filter((u) => !!u);
       }
       teams.push(t);
     }

@@ -9,31 +9,31 @@ export type RegistrationType = (typeof RegistrationTypeArray)[number];
 export interface ProgramData {
   _id: ObjectId;
   name: string;
-  description?: string;
-  logoUrl?: string;
-  color?: string;
-  conditions?: string;
+  description?: string | null;
+  logoUrl?: string | null;
+  color?: string | null;
+  conditions?: string | null;
   startDate: Date;
   endDate: Date;
-  maxTeams?: number;
-  maxTeamSize?: number;
+  maxTeams?: number | null;
+  maxTeamSize?: number | null;
   /** Team registration sequence. Will be increased with every team registration */
   teamRegSequence: number;
-  group?: string;
+  group?: string | null;
 
   managersIds: ObjectId[];
 
   deletedOn?: Date | null;
   deletedBy?: ObjectId | null;
 
-  classPackEnabled?: boolean;
+  classPackEnabled?: boolean | null;
   regTypesAllowed: RegistrationType[];
 }
 
 export type ProgramDocument = Document<unknown, unknown, ProgramData> & ProgramData;
 
 interface ProgramFilter {
-  isActive?: boolean;
+  isActive?: boolean | null;
 }
 
 export interface ProgramModel extends Model<ProgramData> {

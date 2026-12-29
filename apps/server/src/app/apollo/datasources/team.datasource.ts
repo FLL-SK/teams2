@@ -1,4 +1,5 @@
 import { BaseDataSource } from './_base.datasource';
+import { omitNulls } from '../../utils/omit-nulls';
 import {
   NewRecord,
   registrationRepository,
@@ -25,20 +26,20 @@ import { logger } from '@teams2/logger';
 const logBase = logger('DS:Team');
 
 export class TeamDataSource extends BaseDataSource {
-  declare private loader: Dataloader<string, Team, string>;
+  declare private loader: Dataloader<string, Team | null, string>;
 
   protected override _initialize() {
     this.loader = new Dataloader(this.loaderFn.bind(this));
   }
 
-  private async loaderFn(ids: string[]): Promise<Team[]> {
+  private async loaderFn(ids: readonly string[]): Promise<(Team | null)[]> {
     const oids = ids.map((id) => new ObjectId(id));
     const rec = await teamRepository.find({ _id: { $in: oids } }).exec();
     const data = oids.map((id) => rec.find((e) => e._id.equals(id)) ?? null);
-    return data.map(TeamMapper.toTeam.bind(this));
+    return data.map((r) => TeamMapper.toTeam(r));
   }
 
-  async getTeam(id: ObjectId): Promise<Team> {
+  async getTeam(id: ObjectId): Promise<Team | null> {
     if (!id) return null;
     const log = logBase.extend('getTeam');
     const ids = id.toString();
@@ -71,7 +72,7 @@ export class TeamDataSource extends BaseDataSource {
 
   async createTeam(input: CreateTeamInput): Promise<TeamPayload> {
     const log = logBase.extend('create');
-    const currentUserId = this.context.user._id;
+    const currentUserId = this.currentUser._id;
 
     const t: NewRecord<TeamData> = {
       name: input.name,
@@ -100,11 +101,13 @@ export class TeamDataSource extends BaseDataSource {
       this.userGuard.isCoach(id),
     );
 
-    const u = await teamRepository.findByIdAndUpdate(id, input, { returnDocument: 'after' }).exec();
+    const u = await teamRepository
+      .findByIdAndUpdate(id, omitNulls(input, 'name', 'address'), { returnDocument: 'after' })
+      .exec();
     return { team: TeamMapper.toTeam(u) };
   }
 
-  async deleteTeam(id: ObjectId): Promise<Team> {
+  async deleteTeam(id: ObjectId): Promise<Team | null> {
     await this.userGuard.require('Delete team', this.userGuard.isAdmin(), () =>
       this.userGuard.isCoach(id),
     );
@@ -112,14 +115,14 @@ export class TeamDataSource extends BaseDataSource {
     const u = await teamRepository
       .findByIdAndUpdate(
         id,
-        { deletedOn: new Date(), deletedBy: this.context.user._id },
+        { deletedOn: new Date(), deletedBy: this.currentUser._id },
         { returnDocument: 'after' },
       )
       .exec();
     return TeamMapper.toTeam(u);
   }
 
-  async undeleteTeam(id: ObjectId): Promise<Team> {
+  async undeleteTeam(id: ObjectId): Promise<Team | null> {
     await this.userGuard.require('Undelete team', this.userGuard.isAdmin(), () =>
       this.userGuard.isCoach(id),
     );
@@ -147,7 +150,7 @@ export class TeamDataSource extends BaseDataSource {
     return teams.filter((t) => !!t).map((t) => TeamMapper.toTeam(t));
   }
 
-  async addCoachToTeam(teamId: ObjectId, username: string): Promise<Team> {
+  async addCoachToTeam(teamId: ObjectId, username: string): Promise<Team | null> {
     await this.userGuard.require('Add coach to team', this.userGuard.isAdmin(), () =>
       this.userGuard.isCoach(teamId),
     );
@@ -164,7 +167,7 @@ export class TeamDataSource extends BaseDataSource {
     return TeamMapper.toTeam(t);
   }
 
-  async removeCoachFromTeam(teamId: ObjectId, coachId: ObjectId): Promise<Team> {
+  async removeCoachFromTeam(teamId: ObjectId, coachId: ObjectId): Promise<Team | null> {
     await this.userGuard.require('Remove coach from team', this.userGuard.isAdmin(), () =>
       this.userGuard.isCoach(teamId),
     );
@@ -200,9 +203,7 @@ export class TeamDataSource extends BaseDataSource {
     if (!t.coachesIds || t.coachesIds.length === 0) {
       return [];
     }
-    const coaches = await Promise.all(
-      t.coachesIds.map((c) => this.context.dataSources.user.getUser(c)),
-    );
+    const coaches = await Promise.all(t.coachesIds.map((c) => this.dataSources.user.getUser(c)));
     return coaches.filter((c) => !!c);
   }
 
@@ -215,7 +216,7 @@ export class TeamDataSource extends BaseDataSource {
     return events.map((c) => RegistrationMapper.toRegistration(c));
   }
 
-  async addTagsToTeam(teamId: ObjectId, tagIds: ObjectId[]): Promise<Team> {
+  async addTagsToTeam(teamId: ObjectId, tagIds: ObjectId[]): Promise<Team | null> {
     await this.userGuard.require('Add tags to team', this.userGuard.isAdmin());
 
     const t = await teamRepository.findByIdAndUpdate(
@@ -226,7 +227,7 @@ export class TeamDataSource extends BaseDataSource {
     return TeamMapper.toTeam(t);
   }
 
-  async removeTagsFromTeam(teamId: ObjectId, tagIds: ObjectId[]): Promise<Team> {
+  async removeTagsFromTeam(teamId: ObjectId, tagIds: ObjectId[]): Promise<Team | null> {
     await this.userGuard.require('Remove tags from team', this.userGuard.isAdmin());
 
     const t = await teamRepository.findByIdAndUpdate(
@@ -251,9 +252,9 @@ export class TeamDataSource extends BaseDataSource {
       return [];
     }
 
-    const tags = await Promise.all(t.tagIds.map((c) => this.context.dataSources.tag.getTag(c)));
+    const tags = await Promise.all(t.tagIds.map((c) => this.dataSources.tag.getTag(c)));
 
-    return tags.filter((c) => !!c && !c.deletedOn); // this filter should remove nulls caused by data incosistency
+    return tags.filter((c): c is Tag => !!c && !c.deletedOn); // this filter should remove nulls caused by data incosistency
   }
 
   async isTeamRegisteredOnEventManagedByLoggedInUser(teamId: ObjectId): Promise<boolean> {

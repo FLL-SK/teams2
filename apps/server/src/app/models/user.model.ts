@@ -6,17 +6,17 @@ const Types = Schema.Types;
 
 export interface UserData {
   _id: ObjectId;
-  name?: string; // deprecated
+  name?: string | null; // deprecated
   username: string;
   firstName: string;
   lastName: string;
-  phone?: string;
+  phone?: string | null;
   createdOn: Date;
   deletedOn?: Date | null;
   deletedBy?: ObjectId | null;
   password: string;
-  isAdmin?: boolean;
-  isSuperAdmin?: boolean;
+  isAdmin?: boolean | null;
+  isSuperAdmin?: boolean | null;
   lastLoginOn?: Date | null;
   /** čas poslednej zmeny hesla – prihlasovacie tokeny vydané skôr sú neplatné (#281) */
   passwordChangedOn?: Date | null;

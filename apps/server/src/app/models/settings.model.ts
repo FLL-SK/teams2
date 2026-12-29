@@ -6,12 +6,12 @@ const Types = Schema.Types;
 
 export interface SettingsData {
   _id: ObjectId;
-  appLogoUrl?: string;
+  appLogoUrl?: string | null;
   organization: AddressData;
-  sysEmail?: string; // email for system messages e.g. new signup
-  billingEmail?: string; // email for billing related messages
-  emailFrom?: string; // email from which the system sends emails
-  privacyPolicyUrl?: string;
+  sysEmail?: string | null; // email for system messages e.g. new signup
+  billingEmail?: string | null; // email for billing related messages
+  emailFrom?: string | null; // email from which the system sends emails
+  privacyPolicyUrl?: string | null;
 }
 
 export type SettingsDocument = Document<unknown, unknown, SettingsData> & SettingsData;

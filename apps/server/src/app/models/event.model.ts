@@ -8,20 +8,20 @@ export interface EventData {
   _id: ObjectId;
   name: string;
   programId: ObjectId;
-  conditions?: string;
-  ownFeesAllowed?: boolean;
-  maxTeams?: number;
+  conditions?: string | null;
+  ownFeesAllowed?: boolean | null;
+  maxTeams?: number | null;
 
-  invitationOnly?: boolean;
-  invitedTeamsIds?: ObjectId[];
+  invitationOnly?: boolean | null;
+  invitedTeamsIds?: ObjectId[] | null;
 
   managersIds: ObjectId[];
 
-  date?: Date;
-  registrationEnd?: Date;
+  date?: Date | null;
+  registrationEnd?: Date | null;
 
-  foodOrderDeadline?: Date;
-  foodOrderEnabled?: boolean;
+  foodOrderDeadline?: Date | null;
+  foodOrderEnabled?: boolean | null;
   foodTypes: PricelistEntryData[];
 
   deletedOn?: Date | null;

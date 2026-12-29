@@ -7,13 +7,13 @@ export interface AddressData {
   street: string;
   city: string;
   zip: string;
-  countryCode?: string;
-  companyNumber?: string;
-  vatNumber?: string;
-  taxNumber?: string;
-  contactName?: string;
-  email?: string;
-  phone?: string;
+  countryCode?: string | null;
+  companyNumber?: string | null;
+  vatNumber?: string | null;
+  taxNumber?: string | null;
+  contactName?: string | null;
+  email?: string | null;
+  phone?: string | null;
 }
 
 const Types = Schema.Types;

@@ -1,4 +1,5 @@
 import { BaseDataSource } from './_base.datasource';
+import { omitNulls } from '../../utils/omit-nulls';
 import { settingsRepository } from '../../models';
 import { Settings, UpdateSettingsInput } from '../../_generated/graphql';
 
@@ -8,14 +9,14 @@ import { sendEmail } from '../../utils/mailer';
 import { msgFromTemplate } from '../../utils/messages';
 
 export class SettingsDataSource extends BaseDataSource {
-  async get(): Promise<Settings> {
+  async get(): Promise<Settings | null> {
     const s = await settingsRepository.get();
     return SettingsMapper.toSettings(s);
   }
 
-  async put(input: UpdateSettingsInput): Promise<Settings> {
+  async put(input: UpdateSettingsInput): Promise<Settings | null> {
     await this.userGuard.require('Put settings', this.userGuard.isAdmin());
-    const s = await settingsRepository.put(input);
+    const s = await settingsRepository.put(omitNulls(input, 'organization'));
     return SettingsMapper.toSettings(s);
   }
 

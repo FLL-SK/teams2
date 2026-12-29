@@ -5,17 +5,17 @@ const Types = Schema.Types;
 
 export interface InvoiceItemData {
   _id: ObjectId;
-  programId?: ObjectId;
-  eventId?: ObjectId;
-  registrationId?: ObjectId;
+  programId?: ObjectId | null;
+  eventId?: ObjectId | null;
+  registrationId?: ObjectId | null;
 
-  lineNo?: number;
+  lineNo?: number | null;
   text: string;
-  note?: string;
+  note?: string | null;
   quantity: number;
   unitPrice: number;
 
-  public?: boolean;
+  public?: boolean | null;
 }
 
 export type InvoiceItemDocument = Document<unknown, unknown, InvoiceItemData> & InvoiceItemData;

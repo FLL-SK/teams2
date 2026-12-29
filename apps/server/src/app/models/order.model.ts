@@ -17,11 +17,11 @@ export interface OrderData {
   createdOn: Date;
   updatedOn?: Date | null;
   invoicedOn?: Date | null;
-  invoiceRef?: string;
+  invoiceRef?: string | null;
   sentOn?: Date | null;
-  note?: string;
+  note?: string | null;
   billTo: AddressData;
-  shipTo?: AddressData;
+  shipTo?: AddressData | null;
   items: OrderItemData[];
 }
 

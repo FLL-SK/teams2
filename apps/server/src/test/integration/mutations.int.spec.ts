@@ -1,7 +1,12 @@
 import { startTestServer, TestServer } from '../test-server';
 import * as G from '../client-documents';
 import { sendEmail } from '../../app/utils/mailer';
-import { noteRepository, registrationRepository, teamRepository } from '../../app/models';
+import {
+  eventRepository,
+  noteRepository,
+  registrationRepository,
+  teamRepository,
+} from '../../app/models';
 
 describe('GraphQL mutácie (admin)', () => {
   let srv: TestServer;
@@ -55,6 +60,41 @@ describe('GraphQL mutácie (admin)', () => {
         { eventId: srv.data.events.Event1, enable: true },
       );
       expect(d.toggleEventFoodOrderEnabled.foodOrderEnabled).toBe(true);
+    });
+  });
+
+  describe('null a opakované volanie (#296)', () => {
+    const settle = () => new Promise((r) => setTimeout(r, 300));
+
+    it('updateEvent – null v povinnom názve ho nezmaže, v nepovinnom poli áno', async () => {
+      const id = srv.data.events.Event2;
+      const before = await eventRepository.findById(id).exec();
+      const d = await mutate<G.UpdateEventMutation>(G.UpdateEventDocument, {
+        id,
+        input: { name: null, conditions: null },
+      });
+      expect(d.updateEvent.event).toMatchObject({ name: before?.name, conditions: null });
+      const after = await eventRepository.findById(id).exec();
+      expect(after?.name).toBe(before?.name);
+      expect(after?.conditions).toBeNull();
+    });
+
+    it('declineGdpr druhýkrát neskončí chybou a nepošle ďalší e-mail', async () => {
+      const id = srv.data.users.admin.id;
+      await mutate(G.DeclineGdprDocument, { id });
+      await settle();
+      vi.mocked(sendEmail).mockClear();
+
+      const d = await mutate<G.DeclineGdprMutation>(G.DeclineGdprDocument, { id });
+      await settle();
+      expect(d.declineGdpr?.id).toBe(id);
+      expect(sendEmail).not.toHaveBeenCalled();
+    });
+
+    it('potvrdenie veľkosti tímu v registrácii do programu (bez turnaja) sa uloží', async () => {
+      const id = srv.data.programRegistrations.Team1;
+      await mutate(G.RegistrationSetTeamSizeConfirmedDocument, { id, date: new Date() });
+      expect((await registrationRepository.findById(id).exec())?.sizeConfirmedOn).toBeTruthy();
     });
   });
 
