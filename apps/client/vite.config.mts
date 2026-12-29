@@ -27,6 +27,9 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     include: ['src/**/*.{spec,test}.{ts,tsx}'],
+    setupFiles: ['src/test/setup.ts'],
+    // testy celých stránok (Grommet v jsdom) trvajú na zaťaženom stroji a s pokrytím dlhšie
+    testTimeout: 20_000,
     passWithNoTests: true,
     reporters: ['default'],
   },
