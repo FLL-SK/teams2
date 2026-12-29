@@ -1,9 +1,11 @@
 import { QueryResolvers, MutationResolvers, Event } from '../../_generated/graphql';
 import { ApolloContext } from '../apollo-context';
 import { Resolver } from '../type-resolver';
+import { orNotFound } from './or-not-found';
 
 export const queryResolvers: QueryResolvers<ApolloContext> = {
-  getEvent: async (_parent, { id }, { dataSources }) => dataSources.event.getEvent(id),
+  getEvent: async (_parent, { id }, { dataSources }) =>
+    orNotFound(dataSources.event.getEvent(id), 'Turnaj nenájdený'),
   getEvents: async (_parent, { filter }, { dataSources }) => dataSources.event.getEvents(filter),
 };
 

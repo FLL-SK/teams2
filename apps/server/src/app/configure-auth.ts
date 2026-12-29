@@ -57,5 +57,12 @@ const loginOk = async (user: AuthUser) => {
 };
 
 export const configureAuth = (app: Application) => {
-  configure(app, () => getServerConfig().jwt.secret, verifyLogin, verifyUserName, loginOk);
+  const jwtSecret = () => {
+    const { secret } = getServerConfig().jwt;
+    if (!secret) {
+      throw new Error('Chýba premenná prostredia APP_JWT_SECRET.');
+    }
+    return secret;
+  };
+  configure(app, jwtSecret, verifyLogin, verifyUserName, loginOk);
 };

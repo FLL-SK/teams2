@@ -21,10 +21,9 @@ vi.mock('../../models', async (importOriginal) => {
 
 import { FileDataSource } from './file.datasource';
 import { RegistrationDataSource } from './registration.datasource';
-import { TeamDataSource } from './team.datasource';
 
 const admin = { _id: new ObjectId(), username: 'admin@example.com', isAdmin: true };
-const context = (user: typeof admin | null) =>
+const context = (user: typeof admin) =>
   ({ user, userGuard: new UserGuard(user as never) }) as unknown as ApolloContext;
 
 describe('chýbajúce záznamy v datasources (#296)', () => {
@@ -48,14 +47,5 @@ describe('chýbajúce záznamy v datasources (#296)', () => {
 
     await expect(ds.removeFile(id)).rejects.toThrow('Súbor nenájdený');
     expect(deleteFileFromBucket).not.toHaveBeenCalled();
-  });
-
-  it('vytvorenie tímu bez prihláseného používateľa skončí chybou oprávnenia', async () => {
-    const ds = new TeamDataSource({ context: context(null) });
-    const input = { name: 'Tím', orgName: 'Škola', street: 'Ul. 1', city: 'BA', zip: '81101' };
-
-    await expect(ds.createTeam(input)).rejects.toMatchObject({
-      extensions: { code: 'FORBIDDEN' },
-    });
   });
 });

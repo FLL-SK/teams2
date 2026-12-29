@@ -97,7 +97,7 @@ export async function seedTestTeams(generatedTeams = 0) {
       createdOn: new Date(),
     };
 
-    for (const username of d.coaches) {
+    for (const username of d.coaches ?? []) {
       const u = await userRepository.findByUsername(username);
       if (u) {
         t.coachesIds.push(u._id);
@@ -134,6 +134,9 @@ export async function seedTestTeams(generatedTeams = 0) {
 
   // generate teams
   const u = await userRepository.findByUsername('devtest+coach3@fll.sk');
+  if (!u) {
+    throw new Error('User coach3 not found');
+  }
   for (let i = 100; i < 100 + generatedTeams; i++) {
     const t: NewRecord<TeamData> = {
       name: `Team${i}`,

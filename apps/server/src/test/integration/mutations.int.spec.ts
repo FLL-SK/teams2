@@ -32,7 +32,7 @@ describe('GraphQL mutácie (admin)', () => {
         id: srv.data.tags.school,
         input: { label: 'Základná škola' },
       });
-      expect(d.updateTag.label).toBe('Základná škola');
+      expect(d.updateTag?.label).toBe('Základná škola');
     });
 
     it('updateTeam', async () => {
@@ -59,7 +59,7 @@ describe('GraphQL mutácie (admin)', () => {
         G.ToggleEventFoodOrderEnabledDocument,
         { eventId: srv.data.events.Event1, enable: true },
       );
-      expect(d.toggleEventFoodOrderEnabled.foodOrderEnabled).toBe(true);
+      expect(d.toggleEventFoodOrderEnabled?.foodOrderEnabled).toBe(true);
     });
   });
 
@@ -91,6 +91,22 @@ describe('GraphQL mutácie (admin)', () => {
       expect(sendEmail).not.toHaveBeenCalled();
     });
 
+    it('getEvent na neexistujúci turnaj vráti zrozumiteľnú chybu', async () => {
+      const res = await srv.gql(G.GetEventDocument, { id: '65f000000000000000000001' }, token);
+      expect(res.errors?.[0]?.message).toBe('Turnaj nenájdený');
+    });
+
+    it('registrácia tímu bez fakturačnej adresy povie, čo chýba', async () => {
+      const d = await mutate<G.CreateProgramRegistrationMutation>(
+        G.CreateProgramRegistrationDocument,
+        { teamId: srv.data.teams.Team3, programId: srv.data.programs.Program1, input: {} },
+      );
+      expect(d.createProgramRegistration.errors?.map((e) => e.code)).toEqual([
+        'registration_failed',
+        'team_addresses_missing',
+      ]);
+    });
+
     it('potvrdenie veľkosti tímu v registrácii do programu (bez turnaja) sa uloží', async () => {
       const id = srv.data.programRegistrations.Team1;
       await mutate(G.RegistrationSetTeamSizeConfirmedDocument, { id, date: new Date() });
@@ -102,24 +118,24 @@ describe('GraphQL mutácie (admin)', () => {
     it('deleteTeam / undeleteTeam', async () => {
       const id = srv.data.teams.Team2;
       const del = await mutate<G.DeleteTeamMutation>(G.DeleteTeamDocument, { id });
-      expect(del.deleteTeam.deletedOn).toBeTruthy();
+      expect(del.deleteTeam?.deletedOn).toBeTruthy();
 
       const active = await mutate<G.GetTeamsQuery>(G.GetTeamsDocument, { filter: {} });
       expect(active.getTeams.map((t) => t.id)).not.toContain(id);
 
       const undel = await mutate<G.UndeleteTeamMutation>(G.UndeleteTeamDocument, { id });
-      expect(undel.undeleteTeam.deletedOn).toBeNull();
+      expect(undel.undeleteTeam?.deletedOn).toBeNull();
     });
 
     it('deleteTag / restoreTag', async () => {
       const id = srv.data.tags.new;
       const del = await mutate<G.DeleteTagMutation>(G.DeleteTagDocument, { id });
-      expect(del.deleteTag.deletedOn).toBeTruthy();
+      expect(del.deleteTag?.deletedOn).toBeTruthy();
       const tags = await mutate<G.GetTagsQuery>(G.GetTagsDocument, {});
       expect(tags.getTags.map((t) => t.id)).not.toContain(id);
 
       const restored = await mutate<G.RestoreTagMutation>(G.RestoreTagDocument, { id });
-      expect(restored.restoreTag.deletedOn).toBeNull();
+      expect(restored.restoreTag?.deletedOn).toBeNull();
     });
   });
 
@@ -132,14 +148,14 @@ describe('GraphQL mutácie (admin)', () => {
         G.RegistrationSetConfirmedDocument,
         { id, date: new Date().toISOString() },
       );
-      expect(set.registrationSetConfirmed.confirmedOn).toBeTruthy();
+      expect(set.registrationSetConfirmed?.confirmedOn).toBeTruthy();
       await vi.waitFor(() => expect(sendEmail).toHaveBeenCalled());
 
       const clear = await mutate<G.RegistrationClearConfirmedMutation>(
         G.RegistrationClearConfirmedDocument,
         { id },
       );
-      expect(clear.registrationClearConfirmed.confirmedOn).toBeNull();
+      expect(clear.registrationClearConfirmed?.confirmedOn).toBeNull();
       expect((await registrationRepository.findById(id).exec())?.confirmedOn).toBeFalsy();
     });
 
@@ -178,11 +194,11 @@ describe('GraphQL mutácie (admin)', () => {
       expect(note).toMatchObject({ text: 'Prvá poznámka', creator: { id: users.admin.id } });
 
       const updated = await mutate<G.UpdateNoteMutation>(G.UpdateNoteDocument, {
-        id: note.id,
+        id: note?.id,
         input: { text: 'Upravená poznámka' },
       });
-      expect(updated.updateNote.text).toBe('Upravená poznámka');
-      expect((await noteRepository.findById(note.id).exec())?.text).toBe('Upravená poznámka');
+      expect(updated.updateNote?.text).toBe('Upravená poznámka');
+      expect((await noteRepository.findById(note?.id).exec())?.text).toBe('Upravená poznámka');
     });
   });
 });

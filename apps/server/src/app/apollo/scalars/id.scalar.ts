@@ -5,7 +5,7 @@ import { ObjectId } from 'mongodb';
 
 const errorMessage = 'Wrong ID format.';
 
-function parse(value?: string | number | null) {
+function parse(value: unknown): ObjectId | null {
   if (value) {
     if (typeof value === 'object' && Object.keys(value).length === 0) {
       // handling of undefined
@@ -13,7 +13,7 @@ function parse(value?: string | number | null) {
     }
     let d: ObjectId;
     try {
-      d = new ObjectId(value.toString());
+      d = new ObjectId(String(value));
     } catch {
       throw new GraphQLError(errorMessage, {
         extensions: { code: ApolloServerErrorCode.BAD_USER_INPUT },
@@ -28,8 +28,8 @@ function parse(value?: string | number | null) {
 export const scalarResolver = new GraphQLScalarType({
   name: 'ID',
   description: 'BSON ObjectId',
-  serialize: (value?: ObjectId) => value?.toString() ?? null,
-  parseValue: (value?: string | null): ObjectId | null => parse(value),
+  serialize: (value) => (value as ObjectId | null | undefined)?.toString() ?? null,
+  parseValue: (value) => parse(value),
   parseLiteral: (ast): ObjectId | null => {
     if (ast.kind === Kind.STRING) {
       return parse(ast.value);

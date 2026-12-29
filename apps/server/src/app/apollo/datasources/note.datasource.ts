@@ -16,7 +16,7 @@ export class NoteDataSource extends BaseDataSource {
     return NoteMapper.toNote(note);
   }
 
-  async getNotes(type: NoteType, ref: ObjectId, includeDeleted = false): Promise<Note[]> {
+  async getNotes(type: NoteType, ref: ObjectId, includeDeleted?: boolean | null): Promise<Note[]> {
     if (!this.userGuard.isAdmin()) {
       return [];
     }
@@ -32,7 +32,7 @@ export class NoteDataSource extends BaseDataSource {
   async createNote(input: NoteCreateInput): Promise<Note> {
     await this.userGuard.require('Create note', this.userGuard.isAdmin());
 
-    const createdBy = this.currentUser._id;
+    const createdBy = this.context.user._id;
     const n: NewRecord<NoteData> = { ...input, createdOn: new Date(), createdBy };
     const note = await noteRepository.create(n);
     return NoteMapper.toNote(note);

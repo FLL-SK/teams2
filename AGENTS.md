@@ -122,7 +122,7 @@ pnpm testseed           # vyčistenie a naplnenie DB testovacími dátami (iba N
 
 Formátovanie: Prettier (`singleQuote`, `printWidth: 100`), 2 medzery, UTF-8, prázdny riadok na konci súboru (`.editorconfig`). Lint: ESLint 9 (jeden `eslint.config.mjs` v koreni). Lint aj formátovanie kontroluje CI pri PR (`pr-check.yaml`) – pred commitom spusti `pnpm lint` a `pnpm format:check`. Zámerne nepoužité parametre a premenné pomenuj s prefixom `_` (napr. `(_parent, args)`).
 
-**Striktnosť TypeScriptu (#296):** klient a všetky `libs` majú `strict: true`, server zatiaľ iba `noImplicitAny` (`strictNullChecks` sa zapína postupne po adresároch – zoznam už striktných je v `apps/server/tsconfig.strict.json`, kontroluje ho `pnpm typecheck`). Nový záznam pre `create()` typuj ako `NewRecord<XData>` (bez `_id`), uložený má `_id` vždy. V mapperoch vymenuj všetky polia cez `MapperOutput<T>` a povinné pole, ktoré dopĺňa resolver, označ `resolvedByField()`. Zapnuté voľby nevypínaj a chyby neobchádzaj cez `any` ani `!`.
+**Striktnosť TypeScriptu (#296):** celý repozitár má `strict: true` (`tsconfig.base.json`). Nový záznam pre `create()` typuj ako `NewRecord<XData>` (bez `_id`), uložený má `_id` vždy. V mapperoch vymenuj všetky polia cez `MapperOutput<T>` a povinné pole, ktoré dopĺňa resolver, označ `resolvedByField()`. V resolveri povinného poľa (`!` v schéme) použi pre záznam, ktorý nemusí existovať, `orNotFound(…, 'Turnaj nenájdený')`. Pri úprave vynechaj `null` v povinných poliach cez `omitNulls`. Zapnuté voľby nevypínaj a chyby neobchádzaj cez `any` ani `!`.
 
 Pravidlá lintu, na ktoré treba myslieť (#302):
 

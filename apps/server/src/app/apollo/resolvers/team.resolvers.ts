@@ -1,9 +1,11 @@
 import { QueryResolvers, MutationResolvers, Team } from '../../_generated/graphql';
 import { ApolloContext } from '../apollo-context';
 import { Resolver } from '../type-resolver';
+import { orNotFound } from './or-not-found';
 
 export const queryResolvers: QueryResolvers<ApolloContext> = {
-  getTeam: async (_parent, { id }, { dataSources }) => dataSources.team.getTeam(id),
+  getTeam: async (_parent, { id }, { dataSources }) =>
+    orNotFound(dataSources.team.getTeam(id), 'Tím nenájdený'),
   getTeams: async (_parent, { filter }, { dataSources }) => dataSources.team.getTeams(filter),
 };
 
@@ -22,9 +24,9 @@ export const mutationResolvers: MutationResolvers<ApolloContext> = {
   undeleteTeam: async (_parent, { id }, { dataSources }) => dataSources.team.undeleteTeam(id),
 
   addCoachToTeam: (_parent, { teamId, username }, { dataSources }) =>
-    dataSources.team.addCoachToTeam(teamId, username),
+    orNotFound(dataSources.team.addCoachToTeam(teamId, username), 'Tím nenájdený'),
   removeCoachFromTeam: async (_parent, { teamId, userId }, { dataSources }) =>
-    dataSources.team.removeCoachFromTeam(teamId, userId),
+    orNotFound(dataSources.team.removeCoachFromTeam(teamId, userId), 'Tím nenájdený'),
 
   addTagsToTeam: (_parent, { teamId, tagIds }, { dataSources }) =>
     dataSources.team.addTagsToTeam(teamId, tagIds),

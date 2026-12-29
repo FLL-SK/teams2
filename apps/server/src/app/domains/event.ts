@@ -47,7 +47,7 @@ export async function modifyFoodType(
 
   await event.save();
 
-  const programName = (await programRepository.findById(event.programId).exec()).name;
+  const programName = (await programRepository.findById(event.programId).exec())?.name ?? '';
   // TODO: notify other event managers about food item change
   const emails = (await userRepository.find({ _id: { $in: event.managersIds } }).exec()).map(
     (u) => u.username,
@@ -96,7 +96,7 @@ export async function changeRegisteredEvent(
       'Error switching registration=%s to new event=%s error=%s',
       registrationId,
       newEventId,
-      e.message,
+      e instanceof Error ? e.message : e,
     );
     return { errors: [{ code: 'error' }] };
   }
@@ -115,7 +115,7 @@ export async function issueFoodInvoices(eventId: ObjectId) {
 
   const result: RegistrationPayload[] = [];
   for (const r of registrations) {
-    if (!r.foodOrder.invoicedOn) {
+    if (r.foodOrder && !r.foodOrder.invoicedOn) {
       log.debug('Issuing food invoice for registration=%s', r._id);
       const rr = await issueFoodInvoice(r._id);
       result.push(rr);

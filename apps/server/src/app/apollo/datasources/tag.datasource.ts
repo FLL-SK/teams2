@@ -36,7 +36,7 @@ export class TagDataSource extends BaseDataSource {
     return tag;
   }
 
-  async getTags(includeDeleted = false): Promise<Tag[]> {
+  async getTags(includeDeleted?: boolean | null): Promise<Tag[]> {
     const log = logBase.extend('getTags');
     log.debug('start', this.userGuard.isAdmin());
     if (!this.userGuard.isAdmin()) {
@@ -74,7 +74,7 @@ export class TagDataSource extends BaseDataSource {
     const tag = await tagRepository
       .findByIdAndUpdate(
         id,
-        { deletedOn: new Date(), deletedBy: this.currentUser._id },
+        { deletedOn: new Date(), deletedBy: this.context.user._id },
         { returnDocument: 'after' },
       )
       .exec();

@@ -47,6 +47,10 @@ describe('prihlasovací token (#281)', () => {
 
   it('token bez účelu (pôvodná verzia) sa neprijme', () => {
     expect(verifyToken(sign({ username: 'a@example.com' }, SECRET))).toBeNull();
+    // token bez používateľa (#296)
+    expect(
+      verifyToken(sign({ purpose: 'login', auth_time: Date.now() / 1000 }, SECRET)),
+    ).toBeNull();
   });
 
   it('token s algoritmom none alebo iným secretom sa neprijme', () => {

@@ -1,9 +1,11 @@
 import { QueryResolvers, MutationResolvers, Program } from '../../_generated/graphql';
 import { ApolloContext } from '../apollo-context';
 import { Resolver } from '../type-resolver';
+import { orNotFound } from './or-not-found';
 
 export const queryResolvers: QueryResolvers<ApolloContext> = {
-  getProgram: async (_parent, { id }, { dataSources }) => dataSources.program.getProgram(id),
+  getProgram: async (_parent, { id }, { dataSources }) =>
+    orNotFound(dataSources.program.getProgram(id), 'Program nenájdený'),
   getPrograms: async (_parent, { filter }, { dataSources }) =>
     dataSources.program.getPrograms(filter),
 };
@@ -56,7 +58,7 @@ export const mutationResolvers: MutationResolvers<ApolloContext> = {
   undeleteProgram: (_parent, { id }, { dataSources }) => dataSources.program.undeleteProgram(id),
 
   addProgramManager: (_parent, { programId, userId }, { dataSources }) =>
-    dataSources.program.addProgramManager(programId, userId),
+    orNotFound(dataSources.program.addProgramManager(programId, userId), 'Program nenájdený'),
   removeProgramManager: (_parent, { programId, userId }, { dataSources }) =>
-    dataSources.program.removeProgramManager(programId, userId),
+    orNotFound(dataSources.program.removeProgramManager(programId, userId), 'Program nenájdený'),
 };

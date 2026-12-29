@@ -17,6 +17,7 @@ const errorMessages = {
   registration_failed_to_send_email: 'Registrácia prebehla, ale nepodarilo sa odoslať e-mail.',
   team_already_registered: 'Tím je už zaregistrovaný.',
   team_not_found: 'Tím sa nenašiel.',
+  team_addresses_missing: 'Tím nemá vyplnenú fakturačnú alebo dodaciu adresu.',
   cannot_cancel: 'Registráciu nie je možné zrušiť.',
   already_canceled: 'Registrácia už bola zrušená.',
 
@@ -35,6 +36,7 @@ const errorMessages = {
   registration_type_not_allowed: 'Tento typ registrácie program nepovoľuje.',
 
   // fakturácia a objednávky jedla
+  registration_invoice_not_found: 'Faktúra za registráciu sa nenašla.',
   registration_invoice_post_error: 'Faktúru sa nepodarilo vystaviť.',
   registration_invoice_email_error: 'Faktúru sa nepodarilo odoslať e-mailom.',
   food_order_not_found: 'Objednávka jedla sa nenašla.',

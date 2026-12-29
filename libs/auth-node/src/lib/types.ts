@@ -1,5 +1,5 @@
 export interface AuthUser {
-  username?: string | null;
+  username: string;
   id?: string | null;
 }
 

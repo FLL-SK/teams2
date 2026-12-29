@@ -51,7 +51,7 @@ export class ProgramDataSource extends BaseDataSource {
     return program;
   }
 
-  async getPrograms(filter?: ProgramFilterInput): Promise<Program[]> {
+  async getPrograms(filter?: ProgramFilterInput | null): Promise<Program[]> {
     const log = logBase.extend('getPrgs');
     log.debug('getting prgs');
     const programs = await programRepository.findPrograms(filter ?? {});

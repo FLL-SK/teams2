@@ -117,7 +117,7 @@ async function collectSeededTestData(): Promise<SeededTestData> {
 
   const eventRegistrations: Record<string, string> = {};
   for (const r of await registrationRepository.find({ eventId: { $ne: null } }).exec()) {
-    const event = Object.entries(events).find(([, id]) => id === r.eventId.toString())?.[0];
+    const event = Object.entries(events).find(([, id]) => id === r.eventId?.toString())?.[0];
     const team = Object.entries(teams).find(([, id]) => id === r.teamId.toString())?.[0];
     eventRegistrations[`${event}/${team}`] = r._id.toString();
   }
