@@ -1,5 +1,5 @@
-import { Anchor, Box, Markdown, TextArea } from 'grommet';
-import { SAFE_MARKDOWN_OPTIONS } from '../md';
+import { Anchor, Box, TextArea } from 'grommet';
+import { MD } from '../md';
 import React, { useCallback, useState } from 'react';
 import styled from 'styled-components';
 
@@ -62,9 +62,7 @@ export function InPlaceMarkdown(props: InPlaceMarkdownProps) {
   if (!editing) {
     return (
       <Container onClick={() => setEditing(true)} hoverIndicator>
-        <Markdown options={SAFE_MARKDOWN_OPTIONS}>
-          {value ?? placeholder ?? 'kliknutím editovať'}
-        </Markdown>
+        <MD>{value ?? placeholder ?? 'kliknutím editovať'}</MD>
       </Container>
     );
   }

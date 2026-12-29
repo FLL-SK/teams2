@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { SAFE_MARKDOWN_OPTIONS } from './md';
-import { Box, Button, Markdown, TextArea, Text } from 'grommet';
+import { MD } from './md';
+import { Box, Button, TextArea, Text } from 'grommet';
 import styled from 'styled-components';
 import { Note } from '../_generated/graphql';
 import { useAppUser } from './app-user/use-app-user';
@@ -104,7 +104,7 @@ export function NoteDetail(props: NoteDetailProps) {
       <Box width="100%" gap="xsmall">
         {!editing && (
           <NoteTextWrapper background="light-3">
-            <Markdown options={SAFE_MARKDOWN_OPTIONS}>{note.text}</Markdown>
+            <MD>{note.text}</MD>
             <NoteActions
               canEdit={!disabled && (isNoteCreator || isAdmin())}
               onEdit={() => setEditing(true)}
