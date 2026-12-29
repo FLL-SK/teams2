@@ -5,12 +5,12 @@ import { compareHash } from './utils/hash-password';
 import { UserData, userRepository } from './models';
 import { getServerConfig } from '../server-config';
 
-import debugLib from 'debug';
+import { logger } from '@teams2/logger';
 
-const debug = debugLib('auth:configure');
+const log = logger('auth:configure');
 
 const verifyLogin = async (username: string, password: string): Promise<AuthUser | null> => {
-  debug('Authenticating user. username=%s', username);
+  log.debug('Authenticating user. username=%s', username);
   if (typeof username !== 'string' || typeof password !== 'string') {
     return null;
   }
@@ -39,7 +39,7 @@ export const verifyUserName = async (
   username: string,
   token?: AuthTokenInfo,
 ): Promise<AuthUser | null> => {
-  debug('Verifying user. username=%s', username);
+  log.debug('Verifying user. username=%s', username);
 
   const user = await userRepository.findActiveByUsername(username);
   if (!user || isTokenIssuedBeforePasswordChange(user, token)) {

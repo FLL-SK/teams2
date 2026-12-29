@@ -9,7 +9,7 @@ export function errorFormatter(error: GraphQLFormattedError): GraphQLFormattedEr
   if (error.extensions?.code === FORBIDDEN_ERROR_CODE) {
     log.warn('%s (path=%s)', error.message, error.path?.join('.'));
   } else {
-    log.fatal(JSON.stringify(error), 'GraphQL error');
+    log.fatal('GraphQL error %s', JSON.stringify(error));
   }
   return error;
 }
