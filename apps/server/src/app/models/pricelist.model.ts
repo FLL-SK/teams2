@@ -8,7 +8,7 @@ export interface PricelistEntryData {
   /** unit price */
   up: number;
   /** unit */
-  u?: string;
+  u?: string | null;
 }
 
 const Types = Schema.Types;

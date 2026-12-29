@@ -1,4 +1,5 @@
 import { BaseDataSource } from './_base.datasource';
+import { omitNulls } from '../../utils/omit-nulls';
 import { NewRecord, TagData, tagRepository } from '../../models';
 import { Tag, TagInput } from '../../_generated/graphql';
 import { TagMapper } from '../mappers';
@@ -11,20 +12,20 @@ import Dataloader from 'dataloader';
 const logBase = logger('DS:Tag');
 
 export class TagDataSource extends BaseDataSource {
-  declare private loader: Dataloader<string, Tag, string>;
+  declare private loader: Dataloader<string, Tag | null, string>;
 
   protected override _initialize() {
     this.loader = new Dataloader(this.loaderFn.bind(this));
   }
 
-  private async loaderFn(ids: string[]): Promise<Tag[]> {
+  private async loaderFn(ids: readonly string[]): Promise<(Tag | null)[]> {
     const oids = ids.map((id) => new ObjectId(id));
     const rec = await tagRepository.find({ _id: { $in: ids } }).exec();
     const data = oids.map((id) => rec.find((e) => e._id.equals(id)) ?? null);
-    return data.map(TagMapper.toTag.bind(this));
+    return data.map((r) => TagMapper.toTag(r));
   }
 
-  async getTag(id: ObjectId): Promise<Tag> {
+  async getTag(id: ObjectId): Promise<Tag | null> {
     if (!id) return null;
     const log = logBase.extend('getTag');
     await this.userGuard.require('Get tag', this.userGuard.isAdmin());
@@ -46,41 +47,41 @@ export class TagDataSource extends BaseDataSource {
       q.deletedOn = null;
     }
     const tags = await tagRepository.find(q).sort({ label: 1 }).exec();
-    return tags.map(TagMapper.toTag);
+    return tags.map((r) => TagMapper.toTag(r));
   }
 
   async createTag(input: TagInput): Promise<Tag> {
     await this.userGuard.require('Create tag', this.userGuard.isAdmin());
 
-    const t: NewRecord<TagData> = { color: 'TC1', ...input };
+    const t: NewRecord<TagData> = { ...input, color: input.color ?? 'TC1' };
     const tag = await tagRepository.create(t);
     return TagMapper.toTag(tag);
   }
 
-  async updateTag(id: ObjectId, input: TagInput): Promise<Tag> {
+  async updateTag(id: ObjectId, input: TagInput): Promise<Tag | null> {
     await this.userGuard.require('Update tag', this.userGuard.isAdmin());
 
     const tag = await tagRepository
-      .findByIdAndUpdate(id, input, { returnDocument: 'after' })
+      .findByIdAndUpdate(id, omitNulls(input, 'color'), { returnDocument: 'after' })
       .exec();
     return TagMapper.toTag(tag);
   }
 
-  async deleteTag(id: ObjectId): Promise<Tag> {
+  async deleteTag(id: ObjectId): Promise<Tag | null> {
     await this.userGuard.require('Delete tag', this.userGuard.isAdmin());
     const log = logBase.extend('deleteTag');
     log.debug('start', id);
     const tag = await tagRepository
       .findByIdAndUpdate(
         id,
-        { deletedOn: new Date(), deletedBy: this.context.user._id },
+        { deletedOn: new Date(), deletedBy: this.currentUser._id },
         { returnDocument: 'after' },
       )
       .exec();
     return TagMapper.toTag(tag);
   }
 
-  async restoreTag(id: ObjectId): Promise<Tag> {
+  async restoreTag(id: ObjectId): Promise<Tag | null> {
     await this.userGuard.require('Restore tag', this.userGuard.isAdmin());
     const log = logBase.extend('restoreTag');
     log.debug('start', id);

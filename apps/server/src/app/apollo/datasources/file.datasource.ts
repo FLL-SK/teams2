@@ -22,7 +22,7 @@ export class FileDataSource extends BaseDataSource {
       .find({ type: 'programDoc', ref: programId.toString() })
       .sort({ name: 1 })
       .exec();
-    return files.map(FileMapper.toFile);
+    return files.map((r) => FileMapper.toFile(r));
   }
 
   async getEventFiles(eventId: ObjectId, checkAccess = true): Promise<File[]> {
@@ -36,7 +36,7 @@ export class FileDataSource extends BaseDataSource {
       .find({ type: 'eventDoc', ref: eventId.toString() })
       .sort({ name: 1 })
       .exec();
-    return files.map(FileMapper.toFile);
+    return files.map((r) => FileMapper.toFile(r));
   }
 
   // nahrávať súbory môže iba admin – rovnako ako addProgramFile/addEventFile
@@ -99,6 +99,9 @@ export class FileDataSource extends BaseDataSource {
     const log = logBase.extend('removeFile');
 
     const f = await fileRepository.findByIdAndDelete(fileId).lean().exec();
+    if (!f) {
+      throw new Error('Súbor nenájdený');
+    }
     log.debug('File removed from repository');
 
     const result = await deleteFileFromBucket(f.storagePath);

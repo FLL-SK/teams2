@@ -5,5 +5,10 @@
   "compilerOptions": {
     "strict": true
   },
-  "include": ["src/app/models/**/*.ts", "src/app/utils/**/*.ts", "src/app/apollo/mappers/**/*.ts"]
+  "include": [
+    "src/app/models/**/*.ts",
+    "src/app/utils/**/*.ts",
+    "src/app/apollo/mappers/**/*.ts",
+    "src/app/apollo/datasources/**/*.ts"
+  ]
 }

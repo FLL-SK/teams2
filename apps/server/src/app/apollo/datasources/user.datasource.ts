@@ -17,20 +17,20 @@ import {
 const logBase = logger('DS:User');
 
 export class UserDataSource extends BaseDataSource {
-  declare private loader: Dataloader<string, User, string>;
+  declare private loader: Dataloader<string, User | null, string>;
 
   protected override _initialize() {
     this.loader = new Dataloader(this.loaderFn.bind(this));
   }
 
-  private async loaderFn(ids: string[]): Promise<User[]> {
+  private async loaderFn(ids: readonly string[]): Promise<(User | null)[]> {
     const oids = ids.map((id) => new ObjectId(id));
     const rec = await userRepository.find({ _id: { $in: ids } }).exec();
     const data = oids.map((id) => rec.find((e) => e._id.equals(id)) ?? null);
-    return data.map(UserMapper.toUser.bind(this));
+    return data.map((r) => UserMapper.toUser(r));
   }
 
-  async getUser(id?: ObjectId): Promise<User> {
+  async getUser(id?: ObjectId): Promise<User | null> {
     if (!id) return null;
     const log = logBase.extend('getUser');
     log.debug('id: %s', id);
@@ -54,7 +54,7 @@ export class UserDataSource extends BaseDataSource {
       }
     }
     const users = await userRepository.find(q).sort({ username: 1 }).lean().exec();
-    return users.map(UserMapper.toUser);
+    return users.map((r) => UserMapper.toUser(r));
   }
 
   async updateUser(id: ObjectId, input: UpdateUserInput): Promise<UserPayload> {
@@ -65,8 +65,9 @@ export class UserDataSource extends BaseDataSource {
     );
 
     const u: Partial<UserData> = {
-      firstName: input.firstName,
-      lastName: input.lastName,
+      // `null` meno vymaže
+      firstName: input.firstName === null ? '' : input.firstName,
+      lastName: input.lastName === null ? '' : input.lastName,
       phone: input.phone,
     };
 
@@ -81,14 +82,16 @@ export class UserDataSource extends BaseDataSource {
     }
     // zmena username (= prihlasovací e-mail) iba adminom a iba na platný e-mail (#280);
     // JWT nesie username, takže zmena by používateľovi zneplatnila prihlásenie
-    const usernameChanged =
-      !!input.username && !!input.usernameOverride && input.username !== user.username;
-    if (usernameChanged) {
+    const newUsername =
+      input.username && input.usernameOverride && input.username !== user.username
+        ? input.username
+        : null;
+    if (newUsername) {
       await this.userGuard.require('Change username', this.userGuard.isAdmin());
-      if (!validateEmail(input.username)) {
+      if (!validateEmail(newUsername)) {
         throw new Error('Username shall be valid email address.');
       }
-      u.username = input.username;
+      u.username = newUsername;
     }
 
     const nu = await userRepository
@@ -96,10 +99,13 @@ export class UserDataSource extends BaseDataSource {
       .lean()
       .exec();
 
+    if (!nu) {
+      throw new Error('User not found');
+    }
     if (input.gdprAccepted && !user.gdprAcceptedOn) {
       emailUserAcceptedGdprToAdmin(nu.username);
     }
-    if (nu && usernameChanged) {
+    if (newUsername) {
       fireAndForget(
         emailUsernameChanged(user.username, nu.username, this.userGuard.userName, nu._id),
         'emailUsernameChanged',
@@ -109,12 +115,12 @@ export class UserDataSource extends BaseDataSource {
     return { user: UserMapper.toUser(nu) };
   }
 
-  async deleteUser(id: ObjectId): Promise<User> {
+  async deleteUser(id: ObjectId): Promise<User | null> {
     await this.userGuard.require('Delete user', this.userGuard.isAdmin());
     const u = await userRepository
       .findByIdAndUpdate(
         id,
-        { deletedOn: new Date(), deletedBy: this.context.user._id },
+        { deletedOn: new Date(), deletedBy: this.currentUser._id },
         { returnDocument: 'after' },
       )
       .lean()
@@ -122,7 +128,7 @@ export class UserDataSource extends BaseDataSource {
     return UserMapper.toUser(u);
   }
 
-  async undeleteUser(id: ObjectId): Promise<User> {
+  async undeleteUser(id: ObjectId): Promise<User | null> {
     await this.userGuard.require('Undelete user', this.userGuard.isAdmin());
     const u = await userRepository
       .findByIdAndUpdate(
@@ -135,7 +141,7 @@ export class UserDataSource extends BaseDataSource {
     return UserMapper.toUser(u);
   }
 
-  async changePassword(id: ObjectId, password: string): Promise<User> {
+  async changePassword(id: ObjectId, password: string): Promise<User | null> {
     await this.userGuard.require(
       'Change password',
       this.userGuard.isAdmin(),
@@ -154,13 +160,13 @@ export class UserDataSource extends BaseDataSource {
     return UserMapper.toUser(u.toObject());
   }
 
-  async setAdmin(id: ObjectId, isAdmin: boolean): Promise<User> {
+  async setAdmin(id: ObjectId, isAdmin: boolean): Promise<User | null> {
     await this.userGuard.require('Set admin', this.userGuard.isSuperAdmin());
     const u = await userRepository.findByIdAndUpdate(id, { isAdmin }).lean().exec();
     return UserMapper.toUser(u);
   }
 
-  async declineGdpr(id: ObjectId): Promise<User> {
+  async declineGdpr(id: ObjectId): Promise<User | null> {
     await this.userGuard.require('Decline GDPR', this.userGuard.isSelf(id));
     const u = await userRepository
       .findOneAndUpdate(
@@ -170,6 +176,10 @@ export class UserDataSource extends BaseDataSource {
       )
       .lean()
       .exec();
+    if (!u) {
+      // už odmietnuté skôr – bez zmeny a bez ďalšieho e-mailu
+      return this.getUser(id);
+    }
     emailUserRejectedGdprToAdmin(u.username);
     return UserMapper.toUser(u);
   }

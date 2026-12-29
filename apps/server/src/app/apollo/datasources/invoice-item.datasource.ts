@@ -20,7 +20,7 @@ export class InvoiceItemDataSource extends BaseDataSource {
       .sort({ lineNo: 1, text: 1 })
       .lean()
       .exec();
-    return items.map(InvoiceItemMapper.toInvoiceItem);
+    return items.map((r) => InvoiceItemMapper.toInvoiceItem(r));
   }
 
   async getProgramInvoiceItems(programId: ObjectId): Promise<InvoiceItem[]> {
@@ -33,7 +33,7 @@ export class InvoiceItemDataSource extends BaseDataSource {
       .sort({ lineNo: 1, text: 1 })
       .lean()
       .exec();
-    return items.map(InvoiceItemMapper.toInvoiceItem);
+    return items.map((r) => InvoiceItemMapper.toInvoiceItem(r));
   }
 
   async getRegistrationInvoiceItems(registrationId: ObjectId): Promise<InvoiceItem[]> {
@@ -51,7 +51,7 @@ export class InvoiceItemDataSource extends BaseDataSource {
       .sort({ lineNo: 1, text: 1 })
       .lean()
       .exec();
-    return items.map(InvoiceItemMapper.toInvoiceItem);
+    return items.map((r) => InvoiceItemMapper.toInvoiceItem(r));
   }
 
   async createInvoiceItem(
@@ -80,7 +80,7 @@ export class InvoiceItemDataSource extends BaseDataSource {
     return InvoiceItemMapper.toInvoiceItem(newItem);
   }
 
-  async updateInvoiceItem(itemId: ObjectId, item: InvoiceItemInput): Promise<InvoiceItem> {
+  async updateInvoiceItem(itemId: ObjectId, item: InvoiceItemInput): Promise<InvoiceItem | null> {
     await this.userGuard.require('Update invoice item', this.userGuard.isAdmin());
 
     const newItem = await invoiceItemRepository
@@ -89,7 +89,7 @@ export class InvoiceItemDataSource extends BaseDataSource {
     return InvoiceItemMapper.toInvoiceItem(newItem);
   }
 
-  async deleteInvoiceItem(itemId: ObjectId): Promise<InvoiceItem> {
+  async deleteInvoiceItem(itemId: ObjectId): Promise<InvoiceItem | null> {
     await this.userGuard.require('Delete invoice item', this.userGuard.isAdmin());
 
     const deletedItem = await invoiceItemRepository.findOneAndDelete({ _id: itemId }).exec();

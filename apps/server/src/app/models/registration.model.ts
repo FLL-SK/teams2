@@ -11,7 +11,7 @@ export interface RegistrationData {
   programId: ObjectId;
   eventId?: ObjectId | null;
   teamId: ObjectId;
-  teamNo?: string;
+  teamNo?: string | null;
 
   billTo: AddressData;
   shipTo: AddressData;
@@ -26,22 +26,22 @@ export interface RegistrationData {
   invoiceIssuedOn?: Date | null;
   invoiceIssuedBy?: ObjectId | null;
   invoiceSentOn?: Date | null;
-  invoiceRef?: string;
-  invoiceNote?: string;
+  invoiceRef?: string | null;
+  invoiceNote?: string | null;
 
   paidOn?: Date | null;
 
-  shipmentGroup?: string;
+  shipmentGroup?: string | null;
   shippedOn?: Date | null;
 
-  girlCount?: number;
-  boyCount?: number;
-  coachCount?: number;
+  girlCount?: number | null;
+  boyCount?: number | null;
+  coachCount?: number | null;
   sizeConfirmedOn?: Date | null;
 
   type: RegistrationType;
   teamsImpacted: number;
-  childrenImpacted?: number;
+  childrenImpacted?: number | null;
   setCount: number;
 
   foodOrder?: OrderData | null;
@@ -50,15 +50,15 @@ export interface RegistrationData {
 export type RegistrationDocument = Document<unknown, unknown, RegistrationData> & RegistrationData;
 
 interface CountRegistrationsFilter {
-  onlyNotInvoiced?: boolean;
-  onlyNotShipped?: boolean;
-  onlyUnconfirmed?: boolean;
-  onlyUnpaid?: boolean;
-  onlyProgramRelated?: boolean;
-  programId?: ObjectId;
-  eventId?: ObjectId;
-  teamId?: ObjectId;
-  active?: boolean;
+  onlyNotInvoiced?: boolean | null;
+  onlyNotShipped?: boolean | null;
+  onlyUnconfirmed?: boolean | null;
+  onlyUnpaid?: boolean | null;
+  onlyProgramRelated?: boolean | null;
+  programId?: ObjectId | null;
+  eventId?: ObjectId | null;
+  teamId?: ObjectId | null;
+  active?: boolean | null;
 }
 
 export interface RegistrationModel extends Model<RegistrationData> {

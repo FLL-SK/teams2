@@ -9,7 +9,7 @@ export interface NoteData {
   type: NoteType;
   ref: ObjectId;
   text: string;
-  title?: string;
+  title?: string | null;
   createdOn: Date;
   createdBy: ObjectId;
   updatedOn?: Date | null;

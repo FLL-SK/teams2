@@ -57,7 +57,7 @@ const createSendEmailCommand = (options: SendEmailOptions) => {
 
 export async function sendEmail(options: SendEmailOptions) {
   const settings = await getAppSettings();
-  const from = settings.emailFrom;
+  const from = settings.emailFrom ?? undefined;
   const sendEmailCommand = createSendEmailCommand({ from, ...options });
   debug('Sending email. from=%o options=%o', from, options);
   return await sesClient.send(sendEmailCommand);
