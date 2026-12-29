@@ -51,7 +51,7 @@ export async function getSignedUrlForUpload(fileName: string, fileType: string, 
 
   const url = getSignedUrl(s3Client, command, { expiresIn });
 
-  log.debug('Pre-signed url created. Blob id=%s ContentType=%s url=%s', fileName, fileType, url);
+  log.debug('Pre-signed url created. Blob id=%s ContentType=%s', fileName, fileType);
   return url;
 }
 
@@ -65,6 +65,6 @@ export async function getSignedUrlForDownload(fileName: string, fileType: string
 
   const url = await getSignedUrl(s3Client, command, { expiresIn });
 
-  log.debug('Pre-signed url created. Blob id=%s ContentType=%s url=%s', fileName, fileType, url);
+  log.debug('Pre-signed url created. Blob id=%s ContentType=%s', fileName, fileType);
   return url;
 }

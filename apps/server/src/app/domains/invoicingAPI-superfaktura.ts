@@ -102,7 +102,6 @@ export class InvoicingAPISuperfaktura extends InvoicingAPI {
       const data = 'data=' + JSON.stringify(invoice);
       log.debug('data=%s', data);
       const headers = this.getHeaders();
-      log.debug('headers=%o', headers);
 
       const result = await axios.post(url, data, { headers });
       log.debug('result=%s', JSON.stringify(result.data));
@@ -168,7 +167,7 @@ export class InvoicingAPISuperfaktura extends InvoicingAPI {
         'data=' + JSON.stringify(request),
         { headers: this.getHeaders() },
       );
-      log.debug('result=%o', result);
+      log.debug('result=%o', result.data);
 
       if (result.status !== 200) {
         log.error(

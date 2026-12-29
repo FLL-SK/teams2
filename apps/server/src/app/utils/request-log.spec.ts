@@ -1,7 +1,6 @@
 import express from 'express';
 import type { AddressInfo } from 'node:net';
-import morgan from 'morgan';
-import { REQUEST_LOG_FORMAT, urlWithoutQuery } from './request-log';
+import { requestLogger, urlWithoutQuery } from './request-log';
 
 describe('logovanie HTTP požiadaviek bez query stringu (#282)', () => {
   it('urlWithoutQuery odstráni query string', () => {
@@ -13,8 +12,13 @@ describe('logovanie HTTP požiadaviek bez query stringu (#282)', () => {
 
   it('v logu nie je token ani secret_key', async () => {
     const lines: string[] = [];
+    vi.stubEnv('LOG_FORMAT', 'json');
+    vi.spyOn(process.stdout, 'write').mockImplementation((l) => {
+      lines.push(String(l));
+      return true;
+    });
     const app = express();
-    app.use(morgan(REQUEST_LOG_FORMAT, { stream: { write: (l: string) => lines.push(l) } }));
+    app.use(requestLogger());
     app.get(/.*/, (_req, res) => {
       res.send('ok');
     });
@@ -27,8 +31,11 @@ describe('logovanie HTTP požiadaviek bez query stringu (#282)', () => {
       await new Promise((r) => setTimeout(r, 20));
     } finally {
       server.close();
+      vi.restoreAllMocks();
+      vi.unstubAllEnvs();
     }
     const log = lines.join('');
+    expect(JSON.parse(lines[0])).toMatchObject({ level: 'info', module: 'http' });
     expect(log).toContain('GET /auth 200');
     expect(log).toContain('GET /payment-cb 200');
     expect(log).not.toContain('tajny-token');

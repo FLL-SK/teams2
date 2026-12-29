@@ -52,7 +52,7 @@ Repozitár: <https://github.com/FLL-SK/teams2>, hlavná vetva `main`.
   - `@teams2/auth-react` – autentifikácia na klientovi (provider, `RequireAuth`, Apollo provider s tokenom),
   - `@teams2/common` – zdieľané typy a chybové kódy,
   - `@teams2/dateutils` – práca s dátumami (date-fns),
-  - `@teams2/logger` – logovanie (nad knižnicou `debug`).
+  - `@teams2/logger` – logovanie servera (nad knižnicou `debug`, voliteľne JSON, maskovanie tajomstiev).
 - **Testy**: Vitest 5 (jednotkové a komponentové testy), Playwright (E2E, `apps/client-e2e`).
 - **Lint**: ESLint 9 (flat config `eslint.config.mjs` v koreni, typescript-eslint, eslint-plugin-react, react-hooks). ESLint 10 zatiaľ nie – `eslint-plugin-react` ho nepodporuje.
 
@@ -137,7 +137,7 @@ Pravidlá lintu, na ktoré treba myslieť (#302):
 
 - Server číta premenné z `.env` v koreni (dotenv). Predvolené hodnoty sú v `apps/server/src/server-config.ts` (napr. `APP_MONGODB=mongodb://localhost/teams2`, port `5000`, `APP_CLIENT_ROOT_URL=http://localhost:4200`).
 - Dôležité premenné: `APP_JWT_SECRET`, `APP_MONGODB`, `APP_CLIENT_ROOT_URL` (môže byť zoznam oddelený čiarkou – CORS), `APP_EMAIL_FROM`, `AWS_*` (S3/SES), `SF_*` (SuperFaktúra), `SUPERADMIN_USERNAME`, `TEAMS_ADMIN_EMAIL`, `DEBUG`, `NODE_ENV`. Úplný zoznam pre produkciu je v `docker-compose.yaml`.
-- Logovanie sa zapína cez `DEBUG` (napr. `DEBUG=*` alebo `DEBUG=DS:*`).
+- Info, warning a error sa logujú vždy, debug logy sa zapínajú cez `DEBUG` (napr. `DEBUG=*` alebo `DEBUG=DS:*`). `LOG_FORMAT=json` vypisuje každý záznam ako jeden riadok JSON na stdout (produkcia).
 - Pri štarte servera sa spúšťa `db/preseed` (superadmin z `SUPERADMIN_USERNAME` – ak chýba, preskočí sa –, nastavenia) a `db/upgrade` – migrácie dát píš ako idempotentné funkcie do `apps/server/src/app/db/upgrade/index.ts`.
 
 ## Konvencie a vzory v kóde
@@ -170,7 +170,7 @@ Pravidlá lintu, na ktoré treba myslieť (#302):
 
 - Mazanie je spravidla „soft delete“ (`deletedOn`, `deletedBy`) s možnosťou obnovenia (`restore…`).
 - ID v serveri sú `ObjectId` (codegen mapuje GraphQL `ID` na `mongodb#ObjectId`), na klientovi `string`.
-- Logger: `const log = logger('DS:Tag'); log.extend('metoda')`.
+- Logger: `const log = logger('DS:Tag'); log.extend('metoda')`. Na serveri a v `libs/auth-node` nepoužívaj `debug` priamo. Tajomstvá, obsah e-mailov ani celé HTTP odpovede neloguj – maskovanie v `libs/logger` (`sanitize.ts`) je iba poistka (#299).
 - Polia, ktoré nastavuje konštruktor predka (napr. DataLoader v `BaseDataSource._initialize()`), deklaruj ako `declare private loader: …` – inak ich pri `target` ≥ ES2022 (sémantika „define“, Vitest/oxc) prepíše inicializácia poľa podtriedy na `undefined`.
 - UI: komponenty Grommet, štýly cez styled-components, notifikácie cez `useNotification`, chyby mutácií cez `utils/handle_mutation_error.ts`.
 

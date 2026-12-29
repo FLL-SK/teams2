@@ -10,6 +10,9 @@ import { logger } from '@teams2/logger';
 
 const log = logger('main');
 
+// neošetrená chyba ukončí proces – predtým ju zapíše ako jeden záznam aj so stackom (#299)
+process.on('uncaughtExceptionMonitor', (e, origin) => log.fatal('%s: %o', origin, e));
+
 async function server() {
   const port = getServerConfig().port;
   log.info('Starting server ...');
@@ -45,7 +48,7 @@ const argv = yargs().command('testseed', 'Perform test-db-seed').help().alias('h
 if (argv._.includes('testseed')) {
   seedTestData()
     .then(() => {
-      log.info({}, 'test-db-seed completed');
+      log.info('test-db-seed completed');
       process.exit(0);
     })
     .catch((e) => log.fatal('test-db-seed failed', e));
