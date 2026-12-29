@@ -136,7 +136,7 @@ schema.static(
       typeof enable === 'boolean'
         ? enable
         : {
-            $not: '$present',
+            $not: '$foodOrderEnabled',
           };
     const u = [
       {
