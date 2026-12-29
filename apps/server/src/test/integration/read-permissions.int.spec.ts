@@ -38,6 +38,22 @@ describe('oprávnenia na čítanie (#289)', () => {
       }
     });
 
+    it('nevyfakturovaná registrácia vráti prázdneho autora faktúry bez chyby (#296)', async () => {
+      const res = await srv.gql(
+        parse(`query ($id: ID!) {
+          getRegistration(id: $id) { invoiceIssuedBy invoiceIssuedByUser { id } createdByUser { id deletedBy } }
+        }`),
+        { id: srv.data.programRegistrations.Team1 },
+        tokens.admin,
+      );
+      expect(res.errors).toBeUndefined();
+      expect(res.data?.getRegistration).toMatchObject({
+        invoiceIssuedBy: null,
+        invoiceIssuedByUser: null,
+        createdByUser: { deletedBy: null },
+      });
+    });
+
     it('cudzí tréner a správca iného turnaja ju nevidia', async () => {
       expect(await getReg(reg('Event1/Team1'), 'coach2')).toBeNull();
       expect(await getReg(reg('Event2/Team2'), 'eventmgr1')).toBeNull();

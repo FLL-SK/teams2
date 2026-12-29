@@ -23,8 +23,7 @@ interface EmailMessageProps {
   cc?: string;
   title: string;
   subject: string;
-  html?: string;
-  text?: string;
+  text: string;
 }
 
 export function emailMessage({ to, subject, title, text, cc }: EmailMessageProps) {
@@ -39,12 +38,43 @@ export function emailMessage({ to, subject, title, text, cc }: EmailMessageProps
     });
 }
 
-/** načíta nastavenia a zavolá `fn`; chybu iba zaloguje – neošetrený reject by ukončil server (#285) */
-function withSettings(fn: (s: Awaited<ReturnType<typeof getAppSettings>>) => unknown): void {
+/** pošle e-mail na systémovú adresu; chybu iba zaloguje – neošetrený reject by ukončil server (#285) */
+function emailToAdmin(message: Omit<EmailMessageProps, 'to'>, source: string): void {
   getAppSettings()
-    .then(fn)
+    .then((s) => {
+      if (s.sysEmail) {
+        emailMessage({ ...message, to: s.sysEmail });
+      } else {
+        logLib.error('%s: no sysEmail in settings', source);
+      }
+    })
     .catch((e) => logLib.error('email: error %o', e));
 }
+
+/**
+ * Záznam potrebný na zostavenie e-mailu. Ak neexistuje, vyhodí zrozumiteľnú chybu – e-maily sa
+ * posielajú cez `fireAndForget`, takže sa iba zaloguje. #296
+ */
+async function required<T>(
+  query: { exec(): Promise<T | null> },
+  what: string,
+  id: ObjectId | null | undefined,
+): Promise<T> {
+  const record = id ? await query.exec() : null;
+  if (!record) {
+    throw new Error(`E-mail sa nedá zostaviť: ${what} ${id?.toString() ?? '(bez ID)'} neexistuje.`);
+  }
+  return record;
+}
+
+const getTeam = (id: ObjectId) => required(teamRepository.findById(id).lean(), 'tím', id);
+const getEvent = (id: ObjectId | null | undefined) =>
+  required(eventRepository.findById(id).lean(), 'turnaj', id);
+const getProgram = (id: ObjectId) => required(programRepository.findById(id).lean(), 'program', id);
+const getUser = (id: ObjectId | null | undefined) =>
+  required(userRepository.findById(id).lean(), 'používateľ', id);
+const getRegistration = (id: ObjectId) =>
+  required(registrationRepository.findById(id).lean(), 'registrácia', id);
 
 export function emailPasswordReset(email: string, token: string) {
   // send email
@@ -69,7 +99,7 @@ export function emailUserSignupToAdmin(to: string) {
   const subject = `Nový účet ${to}`;
   const title = subject;
   const text = `Účet pre email ${to} bol vytvorený.`;
-  withSettings((s) => emailMessage({ to: s.sysEmail, subject, title, text }));
+  emailToAdmin({ subject, title, text }, 'emailUserSignupToAdmin');
 }
 
 export function emailEventChangedToCoach(options: EventChangeNotifyOptions & { teamName: string }) {
@@ -125,8 +155,8 @@ export function emailEventChangedToEventManagers(options: EventChangeNotifyOptio
 }
 
 export async function emailEventManagerAdded(eventId: ObjectId, userId: ObjectId) {
-  const ev = await eventRepository.findById(eventId).lean().exec();
-  const user = await userRepository.findById(userId).lean().exec();
+  const ev = await getEvent(eventId);
+  const user = await getUser(userId);
 
   const eventUrl = getServerConfig().clientAppRootUrl + appPath.event(eventId.toHexString());
   const subject = `Pridaný manažér pre turnaj ${ev.name}`;
@@ -134,7 +164,7 @@ export async function emailEventManagerAdded(eventId: ObjectId, userId: ObjectId
   const text = `Používateľ ${user.username} (${user.firstName} ${user.lastName}) bol pridaný ako manažér turnaja ${ev.name}.\nViac informácií o turnaji nájdete tu ${eventUrl}`;
 
   // send to admin
-  withSettings((s) => emailMessage({ to: s.sysEmail, subject, title, text }));
+  emailToAdmin({ subject, title, text }, 'emailEventManagerAdded');
 
   // send to event managers
   const eventManagers = await userRepository
@@ -145,8 +175,8 @@ export async function emailEventManagerAdded(eventId: ObjectId, userId: ObjectId
 }
 
 export async function emailProgramManagerAdded(programId: ObjectId, userId: ObjectId) {
-  const prg = await programRepository.findById(programId).lean().exec();
-  const user = await userRepository.findById(userId).lean().exec();
+  const prg = await getProgram(programId);
+  const user = await getUser(userId);
 
   const url = getServerConfig().clientAppRootUrl + appPath.program(programId.toHexString());
   const subject = `Pridaný manažér pre program ${prg.name}`;
@@ -154,13 +184,7 @@ export async function emailProgramManagerAdded(programId: ObjectId, userId: Obje
   const text = `Používateľ ${user.username} (${user.firstName} ${user.lastName}) bol pridaný ako manažér programu ${prg.name}.\nViac informácií o programe nájdete tu ${url}`;
 
   // send to admin
-  withSettings((s) => {
-    if (s.sysEmail) {
-      emailMessage({ to: s.sysEmail, subject, title, text });
-    } else {
-      logLib.error('emailProgramManagerAdded: no sysEmail in settings');
-    }
-  });
+  emailToAdmin({ subject, title, text }, 'emailProgramManagerAdded');
 
   // send to program managers
   const managers = await userRepository
@@ -174,26 +198,14 @@ export function emailUserAcceptedGdprToAdmin(userEmail: string) {
   const subject = `Akceptované GDPR ${userEmail}`;
   const title = subject;
   const text = `Používateľ ${userEmail} akceptoval GDPR.`;
-  withSettings((s) => {
-    if (s.sysEmail) {
-      emailMessage({ to: s.sysEmail, subject, title, text });
-    } else {
-      logLib.error('emailUserAcceptedGdprToAdmin: no sysEmail in settings');
-    }
-  });
+  emailToAdmin({ subject, title, text }, 'emailUserAcceptedGdprToAdmin');
 }
 
 export function emailUserRejectedGdprToAdmin(userEmail: string) {
   const subject = `Odmietnuté GDPR ${userEmail}`;
   const title = subject;
   const text = `Používateľ ${userEmail} odmietol GDPR.`;
-  withSettings((s) => {
-    if (s.sysEmail) {
-      emailMessage({ to: s.sysEmail, subject, title, text });
-    } else {
-      logLib.error('emailUserRejectedGdprToAdmin: no sysEmail in settings');
-    }
-  });
+  emailToAdmin({ subject, title, text }, 'emailUserRejectedGdprToAdmin');
 }
 
 export async function emailTeamSizeConfirmed(
@@ -204,21 +216,15 @@ export async function emailTeamSizeConfirmed(
 ) {
   const regUrl =
     getServerConfig().clientAppRootUrl + appPath.registration(registrationId.toString());
-  const team = await teamRepository.findById(teamId).lean().exec();
-  const event = await eventRepository.findById(eventId).lean().exec();
+  const team = await getTeam(teamId);
+  const event = await getEvent(eventId);
 
   const subject = `Veľkosť tímu potvrdená - ${team.name}`;
   const title = subject;
   const text = `Používateľ ${confirmedBy} potvrdil veľkosť tímu ${team.name} pre turnaj ${event.name}.\nDetaily registrácie nájdete tu ${regUrl}`;
 
   // email to admin
-  withSettings((s) => {
-    if (s.sysEmail) {
-      emailMessage({ to: s.sysEmail, subject, title, text });
-    } else {
-      logLib.error('emailTeamSizeConfirmed: no sysEmail in settings');
-    }
-  });
+  emailToAdmin({ subject, title, text }, 'emailTeamSizeConfirmed');
 
   // email to event managers
   const eventManagers = await userRepository
@@ -231,11 +237,16 @@ export async function emailTeamSizeConfirmed(
 export async function emailFoodOrderUpdated(registration: RegistrationData, updatedBy: string) {
   const registrationUrl =
     getServerConfig().clientAppRootUrl + appPath.registration(registration._id.toString());
-  const team = await teamRepository.findById(registration.teamId).lean().exec();
+  const team = await getTeam(registration.teamId);
+
+  if (!registration.foodOrder) {
+    throw new Error(`Registrácia ${registration._id.toString()} nemá objednávku stravy.`);
+  }
+  const { items, note } = registration.foodOrder;
 
   const subject = `Objednávka stravy - ${team.name}`;
   const title = subject;
-  const orderItems = registration.foodOrder.items
+  const orderItems = items
     .map(
       (i, idx) =>
         `${idx + 1}) ${i.name} : ${i.unitPrice.toFixed(2)} EUR x ${i.quantity.toFixed(2)} ks = ${i.price.toFixed(2)} EUR`,
@@ -246,20 +257,13 @@ export async function emailFoodOrderUpdated(registration: RegistrationData, upda
     `\nDetaily registrácie nájdete tu ${registrationUrl}` +
     '\n\n' +
     orderItems +
-    '\n\n' +
-    `Poznámka: ${registration.foodOrder.note}`;
+    (note ? `\n\nPoznámka: ${note}` : '');
 
   // email to admin
-  withSettings((s) => {
-    if (s.sysEmail) {
-      emailMessage({ to: s.sysEmail, subject, title, text });
-    } else {
-      logLib.error('emailFoodOrderUpdated: no sysEmail in settings');
-    }
-  });
+  emailToAdmin({ subject, title, text }, 'emailFoodOrderUpdated');
 
   // email to event managers
-  const event = await eventRepository.findById(registration.eventId).lean().exec();
+  const event = await getEvent(registration.eventId);
   const eventManagers = await userRepository
     .find({ _id: { $in: event.managersIds } })
     .lean()
@@ -270,23 +274,17 @@ export async function emailFoodOrderUpdated(registration: RegistrationData, upda
 export async function emailFoodOrderRemoved(registration: RegistrationData, removedBy: string) {
   const registrationUrl =
     getServerConfig().clientAppRootUrl + appPath.registration(registration._id.toString());
-  const team = await teamRepository.findById(registration.teamId).lean().exec();
+  const team = await getTeam(registration.teamId);
 
   const subject = `Objednávka stravy zrušená - ${team.name}`;
   const title = subject;
   const text = `Používateľ ${removedBy} zrušil stravovanie pre tím ${team.name}.\nDetaily registrácie nájdete tu ${registrationUrl}`;
 
   // email to admin
-  withSettings((s) => {
-    if (s.sysEmail) {
-      emailMessage({ to: s.sysEmail, subject, title, text });
-    } else {
-      logLib.error('emailFoodOrderRemoved: no sysEmail in settings');
-    }
-  });
+  emailToAdmin({ subject, title, text }, 'emailFoodOrderRemoved');
 
   // email to event managers
-  const event = await eventRepository.findById(registration.eventId).lean().exec();
+  const event = await getEvent(registration.eventId);
   const eventManagers = await userRepository
     .find({ _id: { $in: event.managersIds } })
     .lean()
@@ -302,8 +300,8 @@ export async function emailEventRegistrationConfirmed(
 ) {
   const log = logLib.extend('emailRegistrationConfirmedEvent');
   const regUrl = getServerConfig().clientAppRootUrl + appPath.registration(regId.toString());
-  const team = await teamRepository.findById(teamId).lean().exec();
-  const event = await eventRepository.findById(eventId).lean().exec();
+  const team = await getTeam(teamId);
+  const event = await getEvent(eventId);
 
   const subject = `Registrácia tímu na turnaj potvrdená - ${team.name}`;
   const title = subject;
@@ -311,14 +309,10 @@ export async function emailEventRegistrationConfirmed(
 
   // email to admin
 
-  withSettings((s) => {
-    if (!s.sysEmail) {
-      log.error('emailRegistrationConfirmed: no sysEmail in settings');
-      return;
-    }
-    emailMessage({ to: s.sysEmail, subject, title, text: text + '\n\n Potvrdené:' + confirmedBy });
-    log.debug('email sent to admin %s', s.sysEmail);
-  });
+  emailToAdmin(
+    { subject, title, text: text + '\n\n Potvrdené:' + confirmedBy },
+    'emailRegistrationConfirmed',
+  );
 
   // email to event managers
   const eventManagers = await userRepository
@@ -347,8 +341,8 @@ export async function emailProgramRegistrationConfirmed(
 ) {
   const log = logLib.extend('emailRegistrationConfirmedProg');
   const regUrl = getServerConfig().clientAppRootUrl + appPath.registration(regId.toString());
-  const team = await teamRepository.findById(teamId).lean().exec();
-  const program = await programRepository.findById(programId).lean().exec();
+  const team = await getTeam(teamId);
+  const program = await getProgram(programId);
 
   const subject = `Registrácia tímu do programu potvrdená - ${team.name}`;
   const title = subject;
@@ -356,14 +350,10 @@ export async function emailProgramRegistrationConfirmed(
 
   // email to admin
 
-  withSettings((s) => {
-    if (!s.sysEmail) {
-      log.error('emailRegistrationConfirmed: no sysEmail in settings');
-      return;
-    }
-    emailMessage({ to: s.sysEmail, subject, title, text: text + '\n\n Potvrdené:' + confirmedBy });
-    log.debug('email sent to admin %s', s.sysEmail);
-  });
+  emailToAdmin(
+    { subject, title, text: text + '\n\n Potvrdené:' + confirmedBy },
+    'emailRegistrationConfirmed',
+  );
 
   // email to program managers
   const programManagers = await userRepository
@@ -387,11 +377,11 @@ export async function emailProgramRegistrationConfirmed(
 export async function emailTeamRegisteredForEvent(registrationId: ObjectId) {
   const log = logLib.extend('emailTeamRegisteredEvent');
 
-  const reg = await registrationRepository.findById(registrationId).lean().exec();
+  const reg = await getRegistration(registrationId);
   const [team, event, program] = await Promise.all([
-    teamRepository.findById(reg.teamId).lean().exec(),
-    eventRepository.findById(reg.eventId).lean().exec(),
-    programRepository.findById(reg.programId).lean().exec(),
+    getTeam(reg.teamId),
+    getEvent(reg.eventId),
+    getProgram(reg.programId),
   ]);
 
   const regUrl =
@@ -434,11 +424,8 @@ export async function emailTeamRegisteredForEvent(registrationId: ObjectId) {
 export async function emailTeamRegisteredForProgram(registrationId: ObjectId) {
   const log = logLib.extend('emailTeamRegisteredPrg');
 
-  const reg = await registrationRepository.findById(registrationId).lean().exec();
-  const [team, program] = await Promise.all([
-    teamRepository.findById(reg.teamId).lean().exec(),
-    programRepository.findById(reg.programId).lean().exec(),
-  ]);
+  const reg = await getRegistration(registrationId);
+  const [team, program] = await Promise.all([getTeam(reg.teamId), getProgram(reg.programId)]);
 
   const regUrl =
     getServerConfig().clientAppRootUrl + appPath.registration(registrationId.toString());
@@ -475,16 +462,16 @@ export async function emailTeamRegisteredForProgram(registrationId: ObjectId) {
 export async function emailTeamUnregisteredFromEvent(registrationId: ObjectId) {
   const log = logLib.extend('emailTeamUnregisteredEvent');
 
-  const reg = await registrationRepository.findById(registrationId).lean().exec();
+  const reg = await getRegistration(registrationId);
   const [team, event, program] = await Promise.all([
-    teamRepository.findById(reg.teamId).lean().exec(),
-    eventRepository.findById(reg.eventId).lean().exec(),
-    programRepository.findById(reg.programId).lean().exec(),
+    getTeam(reg.teamId),
+    getEvent(reg.eventId),
+    getProgram(reg.programId),
   ]);
 
   const regUrl = getServerConfig().clientAppRootUrl + appPath.registration(reg._id.toString());
 
-  const canceledBy = await userRepository.findById(reg.canceledBy).lean().exec();
+  const canceledBy = await getUser(reg.canceledBy);
 
   const coaches = await userRepository
     .find({ _id: { $in: team.coachesIds } }, { username: 1 })
@@ -524,11 +511,8 @@ export async function emailTeamUnregisteredFromEvent(registrationId: ObjectId) {
 export async function emailTeamUnregisteredFromProgram(registrationId: ObjectId) {
   const log = logLib.extend('emailTeamUnregisteredPrg');
 
-  const reg = await registrationRepository.findById(registrationId).lean().exec();
-  const [team, program] = await Promise.all([
-    teamRepository.findById(reg.teamId).lean().exec(),
-    programRepository.findById(reg.programId).lean().exec(),
-  ]);
+  const reg = await getRegistration(registrationId);
+  const [team, program] = await Promise.all([getTeam(reg.teamId), getProgram(reg.programId)]);
 
   const regUrl =
     getServerConfig().clientAppRootUrl + appPath.registration(registrationId.toString());
@@ -582,13 +566,13 @@ export async function emailUsernameChanged(
     `Váš profil je dostupný tu ${profileUrl}`;
   emailMessage({ to: oldUsername, subject, title, text });
   emailMessage({ to: newUsername, subject, title, text });
-  withSettings((s) =>
-    emailMessage({
-      to: s.sysEmail,
+  emailToAdmin(
+    {
       subject,
       title,
       text: `Email na profile ${oldUsername} bol zmenený na ${newUsername} používateľom ${changedBy}.\nProfil je dostupný tu ${profileUrl}`,
-    }),
+    },
+    'emailUsernameChanged',
   );
   log.debug('email sent to %o and %o and to admin', oldUsername, newUsername);
 }

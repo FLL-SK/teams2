@@ -6,7 +6,7 @@ const Types = Schema.Types;
 
 export interface EventData {
   _id: ObjectId;
-  name?: string;
+  name: string;
   programId: ObjectId;
   conditions?: string;
   ownFeesAllowed?: boolean;

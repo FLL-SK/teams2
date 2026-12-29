@@ -1,22 +1,25 @@
 import { FileData } from '../../models';
 import { File } from '../../_generated/graphql';
+import { MapperOutput, resolvedByField } from './mapper-output';
 
-export const FileMapper = {
-  toFile(file: FileData | null | undefined): File | null {
-    if (!file) {
-      return null;
-    }
-    const u: Omit<Required<File>, '__typename'> = {
-      id: file._id,
-      type: file.type,
-      name: file.name,
-      size: file.size,
-      contentType: file.contentType,
-      updatedOn: file.updatedOn,
-      storagePath: file.storagePath,
+function toFile(file: FileData): File;
+function toFile(file: FileData | null | undefined): File | null;
+function toFile(file: FileData | null | undefined): File | null {
+  if (!file) {
+    return null;
+  }
+  const u: MapperOutput<File> = {
+    id: file._id,
+    type: file.type,
+    name: file.name,
+    size: file.size,
+    contentType: file.contentType,
+    updatedOn: file.updatedOn,
+    storagePath: file.storagePath,
 
-      url: null,
-    };
-    return u;
-  },
-};
+    url: resolvedByField(),
+  };
+  return u;
+}
+
+export const FileMapper = { toFile };

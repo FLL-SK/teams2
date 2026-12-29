@@ -402,6 +402,7 @@ export class RegistrationDataSource extends BaseDataSource {
 
     const createdOn = r.foodOrder?.createdOn ?? new Date();
     const no: OrderData = {
+      _id: new ObjectId(),
       note: orderData.note,
       billTo: orderData.billTo,
       shipTo: orderData.shipTo,

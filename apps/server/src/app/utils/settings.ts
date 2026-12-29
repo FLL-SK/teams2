@@ -6,6 +6,9 @@ let settingsLoader: DataLoader<number, SettingsData>;
 export const initSettingsLoader = () => {
   settingsLoader = new DataLoader(async () => {
     const s = await settingsRepository.get();
+    if (!s) {
+      throw new Error('Nastavenia aplikácie v databáze neexistujú.');
+    }
     return [s.toObject() as SettingsData];
   });
 };

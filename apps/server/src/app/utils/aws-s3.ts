@@ -9,6 +9,7 @@ import {
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { getServerConfig } from '../../server-config';
+import { getAwsClientConfig } from './aws-config';
 import { logger } from '@teams2/logger';
 
 const logLib = logger('aws-s3');
@@ -16,11 +17,7 @@ const logLib = logger('aws-s3');
 const s3Client = createClient();
 
 function createClient() {
-  const cfg = getServerConfig().aws;
-  return new S3Client({
-    region: cfg.region,
-    credentials: { accessKeyId: cfg.accessKeyId, secretAccessKey: cfg.secretAccessKey },
-  });
+  return new S3Client(getAwsClientConfig());
 }
 
 export function getLogoFileName() {

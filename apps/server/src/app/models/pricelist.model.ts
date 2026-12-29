@@ -2,7 +2,7 @@ import { ObjectId } from 'mongodb';
 import { Schema } from 'mongoose';
 
 export interface PricelistEntryData {
-  _id?: ObjectId;
+  _id: ObjectId;
   /** enry name */
   n: string;
   /** unit price */

@@ -2,8 +2,18 @@ import { ObjectId } from 'mongodb';
 import { Schema } from 'mongoose';
 import { AddressData, addressSchema } from './address.model';
 
+export interface OrderItemData {
+  _id: ObjectId;
+  productId: ObjectId;
+  name: string;
+  quantity: number;
+  unitPrice: number;
+  /** total price for quantity of this item */
+  price: number;
+}
+
 export interface OrderData {
-  _id?: ObjectId;
+  _id: ObjectId;
   createdOn: Date;
   updatedOn?: Date | null;
   invoicedOn?: Date | null;
@@ -12,15 +22,7 @@ export interface OrderData {
   note?: string;
   billTo: AddressData;
   shipTo?: AddressData;
-  items: {
-    _id?: ObjectId;
-    productId: ObjectId;
-    name: string;
-    quantity: number;
-    unitPrice: number;
-    /** total price for quantity of this item */
-    price: number;
-  }[];
+  items: OrderItemData[];
 }
 
 const Types = Schema.Types;

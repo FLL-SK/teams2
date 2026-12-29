@@ -51,7 +51,7 @@ export class EventDataSource extends BaseDataSource {
 
   async getEvents(filter: EventFilterInput): Promise<Event[]> {
     const log = logBase.extend('getEvents');
-    const q: QueryFilter<Event> = {};
+    const q: QueryFilter<EventData> = {};
     if (filter.programId) {
       q.programId = filter.programId;
     }

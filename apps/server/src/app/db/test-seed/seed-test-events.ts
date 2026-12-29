@@ -4,18 +4,21 @@ import {
   eventRepository,
   InvoiceItemData,
   invoiceItemRepository,
+  PricelistEntryData,
   programRepository,
   userRepository,
 } from '../../models';
+import { ObjectId } from 'mongodb';
 import { addDays } from 'date-fns';
 import { logger } from '@teams2/logger';
 
-type TestSeedData = Omit<NewRecord<EventData>, 'programId'> & {
+type TestSeedData = Omit<NewRecord<EventData>, 'programId' | 'foodTypes'> & {
   managers?: string[];
   teams?: string[];
   program: string;
   dateOffset?: number;
   invoiceItems: NewRecord<InvoiceItemData>[];
+  foodTypes: NewRecord<PricelistEntryData>[];
 };
 
 export const seedTestEventData: TestSeedData[] = [
@@ -76,7 +79,7 @@ export async function seedTestEvents() {
       managersIds: d.managersIds,
       programId: p._id,
       conditions: d.conditions,
-      foodTypes: d.foodTypes,
+      foodTypes: d.foodTypes.map((f) => ({ _id: new ObjectId(), ...f })),
     };
 
     const nu = new eventRepository(e);
