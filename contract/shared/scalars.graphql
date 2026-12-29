@@ -4,11 +4,6 @@ Javascript Date object
 scalar DateTime
 
 """
-Scalar representing human readable id.
-"""
-scalar HumanId
-
-"""
 Scalar representing an error code in mutation response payload.
 """
 scalar ErrorCode

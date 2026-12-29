@@ -52,15 +52,15 @@ Repozitár: <https://github.com/FLL-SK/teams2>, hlavná vetva `main`.
   - `@teams2/auth-react` – autentifikácia na klientovi (provider, `RequireAuth`, Apollo provider s tokenom),
   - `@teams2/common` – zdieľané typy a chybové kódy,
   - `@teams2/dateutils` – práca s dátumami (date-fns),
-  - `@teams2/logger` – logovanie (nad knižnicou `debug`).
+  - `@teams2/logger` – logovanie servera (nad knižnicou `debug`, voliteľne JSON, maskovanie tajomstiev).
 - **Testy**: Vitest 5 (jednotkové a komponentové testy), Playwright (E2E, `apps/client-e2e`).
 - **Lint**: ESLint 9 (flat config `eslint.config.mjs` v koreni, typescript-eslint, eslint-plugin-react, react-hooks). ESLint 10 zatiaľ nie – `eslint-plugin-react` ho nepodporuje.
 
 ## Štruktúra repozitára
 
 ```
-contract/                 GraphQL schéma (zdroj pravdy API), schema.graphql importuje ostatné
-scripts/build-schema.ts   zlúči contract/*.graphql do dist/schema.graphql
+contract/                 GraphQL schéma (zdroj pravdy API), súbory sa načítajú všetky naraz (bez `# import`)
+scripts/build-schema.ts   zlúči contract/**/*.graphql do dist/schema.graphql
 scripts/build-server.mjs  build servera (esbuild) do dist/apps/server
 scripts/typecheck.mjs     typová kontrola všetkých tsconfig.{app,lib,spec,strict}.json
 codegen.ts                GraphQL codegen -> typy pre server aj klienta
@@ -71,7 +71,7 @@ apps/server/src/
   server-config.ts        konfigurácia z premenných prostredia
   app/apollo/
     resolvers/            GraphQL resolvery (tenké, volajú datasources)
-    datasources/          biznis logika + autorizácia (UserGuard), DataLoadery
+    datasources/          biznis logika + autorizácia (UserGuard), DataLoadery (createByIdLoader)
     mappers/              mapovanie Mongoose dokumentov -> GraphQL typy
     scalars/              vlastné skaláry (DateTime, ID, …)
   app/models/             Mongoose modely (*Repository)
@@ -87,6 +87,7 @@ apps/client/
   src/app/theme/          téma Grommet a farby
   public/assets/variables.js  runtime konfigurácia (APP_API_URL, APP_SF_API_URL)
 libs/                     zdieľané knižnice (pozri vyššie)
+docs/grafana-cloud.md     logy servera v Grafana Cloud (nastavenie, dotazy, upozornenia)
 tools/docker-web-server/  nginx konfigurácia a štartovacie skripty klientského kontajnera
 ```
 
@@ -137,7 +138,7 @@ Pravidlá lintu, na ktoré treba myslieť (#302):
 
 - Server číta premenné z `.env` v koreni (dotenv). Predvolené hodnoty sú v `apps/server/src/server-config.ts` (napr. `APP_MONGODB=mongodb://localhost/teams2`, port `5000`, `APP_CLIENT_ROOT_URL=http://localhost:4200`).
 - Dôležité premenné: `APP_JWT_SECRET`, `APP_MONGODB`, `APP_CLIENT_ROOT_URL` (môže byť zoznam oddelený čiarkou – CORS), `APP_EMAIL_FROM`, `AWS_*` (S3/SES), `SF_*` (SuperFaktúra), `SUPERADMIN_USERNAME`, `TEAMS_ADMIN_EMAIL`, `DEBUG`, `NODE_ENV`. Úplný zoznam pre produkciu je v `docker-compose.yaml`.
-- Logovanie sa zapína cez `DEBUG` (napr. `DEBUG=*` alebo `DEBUG=DS:*`).
+- Info, warning a error sa logujú vždy, debug logy sa zapínajú cez `DEBUG` (napr. `DEBUG=*` alebo `DEBUG=DS:*`). `LOG_FORMAT=json` vypisuje každý záznam ako jeden riadok JSON na stdout (produkcia).
 - Pri štarte servera sa spúšťa `db/preseed` (superadmin z `SUPERADMIN_USERNAME` – ak chýba, preskočí sa –, nastavenia) a `db/upgrade` – migrácie dát píš ako idempotentné funkcie do `apps/server/src/app/db/upgrade/index.ts`.
 
 ## Konvencie a vzory v kóde
@@ -170,7 +171,7 @@ Pravidlá lintu, na ktoré treba myslieť (#302):
 
 - Mazanie je spravidla „soft delete“ (`deletedOn`, `deletedBy`) s možnosťou obnovenia (`restore…`).
 - ID v serveri sú `ObjectId` (codegen mapuje GraphQL `ID` na `mongodb#ObjectId`), na klientovi `string`.
-- Logger: `const log = logger('DS:Tag'); log.extend('metoda')`.
+- Logger: `const log = logger('DS:Tag'); log.extend('metoda')`. Na serveri a v `libs/auth-node` nepoužívaj `debug` priamo. Tajomstvá, obsah e-mailov ani celé HTTP odpovede neloguj – maskovanie v `libs/logger` (`sanitize.ts`) je iba poistka (#299).
 - Polia, ktoré nastavuje konštruktor predka (napr. DataLoader v `BaseDataSource._initialize()`), deklaruj ako `declare private loader: …` – inak ich pri `target` ≥ ES2022 (sémantika „define“, Vitest/oxc) prepíše inicializácia poľa podtriedy na `undefined`.
 - UI: komponenty Grommet, štýly cez styled-components, notifikácie cez `useNotification`, chyby mutácií cez `utils/handle_mutation_error.ts`.
 - Mobilné rozloženie (#265) platí do 768 px – zisťuj ho cez `useIsMobile()` (`utils/use-is-mobile.ts`). Riadky tlačidiel píš cez `ButtonRow` (zalomí sa), dvojice popisok/hodnota cez `LabelValue`, dialógy cez `Modal` – na telefóne sa prispôsobia samy. Význam ikony nesmie byť iba v `Tip` (na dotyku sa nezobrazí).
@@ -223,6 +224,7 @@ Pravidlá lintu, na ktoré treba myslieť (#302):
 ## CI/CD a nasadenie
 
 - `.github/workflows/build+deploy.yaml`: pri **pushi do `main`** sa nainštaluje pnpm (`pnpm/action-setup`, verzia z `packageManager`) a Node podľa `.nvmrc`, spustí sa `pnpm install --frozen-lockfile`, `pnpm build:all`, zostavia sa Docker obrazy `fllsk/tms-client` a `fllsk/tms-server` (`Dockerfile.client`, `Dockerfile.server`), pushnú sa na Docker Hub a **nasadia na produkčný server** (`docker-compose.yaml`). Behy idú po jednom (`concurrency`, #312) – ďalší počká a z viacerých čakajúcich sa vykoná iba posledný, staršie GitHub označí ako zrušené.
+- Logy servera posiela do Grafana Cloud kontajner `alloy` (`docker-compose.yaml`, návod v `docs/grafana-cloud.md`). Nasadenie kopíruje na server iba `docker-compose.yaml`, preto je konfigurácia Alloy priamo v ňom.
 - `.github/workflows/pr-check.yaml`: pri PR spustí `generate`, lint, `format:check`, typecheck, unit testy (s pokrytím, report je artefakt `coverage`) aj integračné testy, build a `pnpm audit --prod` (informatívne). E2E testy CI nespúšťa – over ich lokálne.
 - Pri zmene závislostí aktualizuj `pnpm-lock.yaml` (CI používa `--frozen-lockfile`).
 - Server image (`Dockerfile.server`, `node:26-slim`) inštaluje iba produkčné závislosti (`pnpm install --prod`) – balíky potrebné za behu servera musia byť v `dependencies`, nástroje a klientske knižnice v `devDependencies`.

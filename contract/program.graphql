@@ -1,12 +1,3 @@
-# import * from "./shared/scalars.graphql"
-# import * from "./shared/types.graphql"
-
-# import * from "./team.graphql"
-# import * from "./user.graphql"
-# import * from "./event.graphql"
-# import * from "./invoice-item.graphql"
-# import * from "./registration.graphql"
-
 enum RegistrationType {
   NORMAL
   CLASS_PACK

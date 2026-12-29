@@ -1,6 +1,3 @@
-# import * from "./shared/scalars.graphql"
-# import * from "./shared/types.graphql"
-
 enum TagColorType {
   TC1
   TC2

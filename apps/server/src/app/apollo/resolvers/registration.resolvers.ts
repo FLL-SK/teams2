@@ -2,13 +2,15 @@ import { QueryResolvers, MutationResolvers, Registration } from '../../_generate
 import { ApolloContext } from '../apollo-context';
 import { Resolver } from '../type-resolver';
 import {
-  emailRegistrationInvoice,
-  createRegistrationInvoice,
   getRegistrationFiles,
   registerTeamToEvent,
   cancelRegistration,
   registerTeamToProgram,
 } from '../../domains/registration';
+import {
+  createRegistrationInvoice,
+  emailRegistrationInvoice,
+} from '../../domains/registration-invoice';
 import { changeRegisteredEvent } from '../../domains/event';
 
 export const queryResolvers: QueryResolvers<ApolloContext> = {

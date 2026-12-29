@@ -1,11 +1,10 @@
-import { BaseDataSource } from './_base.datasource';
+import { BaseDataSource, ByIdLoader, createByIdLoader } from './_base.datasource';
 import { fireAndForget } from '../../utils/fire-and-forget';
 import { UserData, userRepository } from '../../models';
 import { UpdateUserInput, UserPayload, User, UserFilterInput } from '../../_generated/graphql';
 import { UserMapper } from '../mappers';
 import { ObjectId } from 'mongodb';
 import { QueryFilter } from 'mongoose';
-import Dataloader from 'dataloader';
 import { logger } from '@teams2/logger';
 import { MIN_PASSWORD_LENGTH, validateEmail, validatePassword } from '@teams2/common';
 import {
@@ -17,17 +16,10 @@ import {
 const logBase = logger('DS:User');
 
 export class UserDataSource extends BaseDataSource {
-  declare private loader: Dataloader<string, User | null, string>;
+  declare private loader: ByIdLoader<User>;
 
   protected override _initialize() {
-    this.loader = new Dataloader(this.loaderFn.bind(this));
-  }
-
-  private async loaderFn(ids: readonly string[]): Promise<(User | null)[]> {
-    const oids = ids.map((id) => new ObjectId(id));
-    const rec = await userRepository.find({ _id: { $in: ids } }).exec();
-    const data = oids.map((id) => rec.find((e) => e._id.equals(id)) ?? null);
-    return data.map((r) => UserMapper.toUser(r));
+    this.loader = createByIdLoader(userRepository, UserMapper.toUser);
   }
 
   async getUser(id: ObjectId | null | undefined): Promise<User | null> {

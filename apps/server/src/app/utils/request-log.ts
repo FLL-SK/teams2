@@ -1,5 +1,8 @@
 import type { IncomingMessage } from 'node:http';
 import morgan from 'morgan';
+import { logger } from '@teams2/logger';
+
+const log = logger('http');
 
 /**
  * Cesta požiadavky bez query stringu – query môže obsahovať tokeny (`/auth?token=…`)
@@ -22,5 +25,7 @@ export const REQUEST_LOG_FORMAT =
   ':method :url-path :status :res[content-length] - :response-time ms';
 
 export function requestLogger() {
-  return morgan(REQUEST_LOG_FORMAT);
+  return morgan(REQUEST_LOG_FORMAT, {
+    stream: { write: (line) => log.info('%s', line.trimEnd()) },
+  });
 }

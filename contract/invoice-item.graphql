@@ -1,11 +1,3 @@
-# import * from "./shared/scalars.graphql"
-# import * from "./shared/types.graphql"
-
-# import * from "./team.graphql"
-# import * from "./user.graphql"
-# import * from "./program.graphql"
-# import * from "./event.graphql"
-
 enum InvoiceItemType {
   program
   event

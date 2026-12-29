@@ -1,5 +1,3 @@
-# import * from "./scalars.graphql"
-
 """
 Represents objects with globally unique id
 """

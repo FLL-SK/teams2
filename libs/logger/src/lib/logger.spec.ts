@@ -44,3 +44,81 @@ describe('enabledNamespaces (#293)', () => {
     }
   });
 });
+
+describe('výstup (#299)', () => {
+  const capture = (stream: 'stdout' | 'stderr') => {
+    const lines: string[] = [];
+    vi.spyOn(process[stream], 'write').mockImplementation((line) => {
+      lines.push(String(line));
+      return true;
+    });
+    return lines;
+  };
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  it('LOG_FORMAT=json – jeden záznam je jeden riadok JSON na stdout', () => {
+    vi.stubEnv('LOG_FORMAT', 'json');
+    const out = capture('stdout');
+    logger('DS')
+      .extend('Team')
+      .info('Created %s\nid=%d %o', 'Tím', 5, { a: { b: 1 } });
+
+    expect(out).toHaveLength(1);
+    expect(out[0].trimEnd()).not.toContain('\n');
+    const record = JSON.parse(out[0]);
+    expect(record).toEqual({
+      time: expect.any(String),
+      level: 'info',
+      module: 'DS:Team',
+      msg: 'Created Tím\nid=5 { a: { b: 1 } }',
+    });
+    expect(new Date(record.time).toISOString()).toBe(record.time);
+  });
+
+  it.each(['info', 'warn', 'error', 'fatal'] as const)('zapíše úroveň %s', (level) => {
+    vi.stubEnv('LOG_FORMAT', 'json');
+    const out = capture('stdout');
+    logger('x')[level]('správa');
+    expect(JSON.parse(out[0]).level).toBe(level);
+  });
+
+  it('debug logy sa bez DEBUG nezapisujú', () => {
+    vi.stubEnv('LOG_FORMAT', 'json');
+    const out = capture('stdout');
+    logger('x').debug('nič');
+    expect(out).toEqual([]);
+  });
+
+  it('chyba má správu v msg a stack vrátane príčiny vo vlastnom poli', () => {
+    vi.stubEnv('LOG_FORMAT', 'json');
+    const out = capture('stdout');
+    logger('x').error('zlyhalo', new Error('vonkajšia', { cause: new Error('príčina') }));
+    const record = JSON.parse(out[0]);
+    expect(record.msg).toBe('zlyhalo Error: vonkajšia');
+    expect(record.stack).toContain('logger.spec.ts');
+    expect(record.stack).toContain('Caused by: Error: príčina');
+  });
+
+  it('dlhý záznam skráti, aby ho Docker nerozdelil', () => {
+    vi.stubEnv('LOG_FORMAT', 'json');
+    const out = capture('stdout');
+    logger('x').info('%s', 'a'.repeat(50_000));
+    expect(out[0].length).toBeLessThan(16_000);
+    expect(JSON.parse(out[0]).msg).toContain('skrátené');
+  });
+
+  it.each([
+    ['json', 'stdout'],
+    ['', 'stderr'],
+  ] as const)('maskuje tajomstvá (LOG_FORMAT=%s, %s)', (logFormat, stream) => {
+    vi.stubEnv('LOG_FORMAT', logFormat);
+    const out = capture(stream);
+    logger('x').info('url=%s %o', '/a?token=tajne-1', { password: 'tajne-2' });
+    expect(out.join('')).toContain('token=***');
+    expect(out.join('')).not.toContain('tajne');
+  });
+});
