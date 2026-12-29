@@ -144,6 +144,7 @@ export function priceFoodOrderItems(
       throw new Error('Objednávka obsahuje neznámu položku jedla.');
     }
     out.push({
+      _id: new ObjectId(),
       productId,
       name: ft.n,
       quantity,

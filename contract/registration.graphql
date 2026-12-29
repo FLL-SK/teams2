@@ -29,7 +29,7 @@ type Registration implements INode {
   invoiceItems: [InvoiceItem!]!
 
   invoiceIssuedOn: DateTime
-  invoiceIssuedBy: ID!
+  invoiceIssuedBy: ID
   invoiceSentOn: DateTime
   invoiceNote: String
   invoiceRef: String
@@ -55,7 +55,7 @@ type Registration implements INode {
   team: Team!
   program: Program!
   createdByUser: User!
-  invoiceIssuedByUser: User!
+  invoiceIssuedByUser: User
 
   files: [File!]!
 }

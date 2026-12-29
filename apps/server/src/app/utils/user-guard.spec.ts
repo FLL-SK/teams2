@@ -53,9 +53,9 @@ describe('UserGuard', () => {
 
   it('isEventManager / isProgramManager / isCoach vrátia false pre prázdne ID', async () => {
     const g = new UserGuard(user);
-    expect(await g.isEventManager(undefined as unknown as ObjectId)).toBe(false);
-    expect(await g.isProgramManager(null as unknown as ObjectId)).toBe(false);
-    expect(await g.isCoach(undefined as unknown as ObjectId)).toBe(false);
+    expect(await g.isEventManager(undefined)).toBe(false);
+    expect(await g.isProgramManager(null)).toBe(false);
+    expect(await g.isCoach(undefined)).toBe(false);
     expect(await g.isEventManager(managedEventId)).toBe(true);
     expect(await g.isProgramManager(managedProgramId)).toBe(true);
   });

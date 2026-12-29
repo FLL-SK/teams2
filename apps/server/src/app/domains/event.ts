@@ -39,7 +39,7 @@ export async function modifyFoodType(
   }
 
   log.debug('Modifying food type %s', foodType._id);
-  const oldFoodType: PricelistEntryData = { n: of.n, up: of.up };
+  const oldFoodType: Omit<PricelistEntryData, '_id'> = { n: of.n, up: of.up };
 
   of.n = foodType.n;
   of.up = foodType.up;

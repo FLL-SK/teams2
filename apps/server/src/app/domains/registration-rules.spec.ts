@@ -170,7 +170,14 @@ describe('priceFoodOrderItems (#283)', () => {
       [f1, f2],
     );
     expect(items).toEqual([
-      { productId: f1._id, name: 'Obed', quantity: 3, unitPrice: 4.5, price: 13.5 },
+      {
+        _id: expect.any(ObjectId),
+        productId: f1._id,
+        name: 'Obed',
+        quantity: 3,
+        unitPrice: 4.5,
+        price: 13.5,
+      },
     ]);
   });
 

@@ -93,7 +93,7 @@ export class UserGuard {
     return this.user ? this.user._id.equals(userId) : false;
   }
 
-  async isCoach(teamId: ObjectId) {
+  async isCoach(teamId: ObjectId | null | undefined) {
     if (!teamId) {
       return false;
     }
@@ -129,14 +129,14 @@ export class UserGuard {
     return count > 0;
   }
 
-  async isEventManager(eventId: ObjectId) {
+  async isEventManager(eventId: ObjectId | null | undefined) {
     if (!eventId) {
       return false;
     }
     return (await this.getManagedEvents()).includes(eventId.toString());
   }
 
-  async isProgramManager(programId: ObjectId) {
+  async isProgramManager(programId: ObjectId | null | undefined) {
     if (!programId) {
       return false;
     }

@@ -25,7 +25,7 @@ const header = (logoUrl: unknown, orgName: unknown, orgAddress: string) => {
   </div>`;
 };
 
-export async function msgFromTemplate(title: string, message: string): Promise<string | null> {
+export async function msgFromTemplate(title: string, message: string): Promise<string> {
   const settings = await getAppSettings();
   const {
     appLogoUrl: logoUrl,
@@ -42,7 +42,7 @@ export async function msgFromTemplate(title: string, message: string): Promise<s
   return html;
 }
 
-export async function msgPasswordReset(email: string, token: string): Promise<string | null> {
+export async function msgPasswordReset(email: string, token: string): Promise<string> {
   const url = new URL(path.join(getServerConfig().clientAppRootUrl, appPath.passwordReset()));
   url.searchParams.set('token', token);
   const link = url.toString();

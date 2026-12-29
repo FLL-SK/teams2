@@ -1,5 +1,5 @@
-import { SendEmailCommand, SendEmailCommandInput, SESClient } from '@aws-sdk/client-ses';
-import { getServerConfig } from '../../server-config';
+import { Body, SendEmailCommand, SendEmailCommandInput, SESClient } from '@aws-sdk/client-ses';
+import { getAwsClientConfig } from './aws-config';
 import { logger } from '@teams2/logger';
 import { getAppSettings } from './settings';
 
@@ -8,11 +8,7 @@ const debug = logger('teams2:mailer').debug;
 const sesClient = createSESClient();
 
 function createSESClient() {
-  const cfg = getServerConfig();
-  return new SESClient({
-    region: cfg.aws.region,
-    credentials: { accessKeyId: cfg.aws.accessKeyId, secretAccessKey: cfg.aws.secretAccessKey },
-  });
+  return new SESClient(getAwsClientConfig());
 }
 
 interface SendEmailOptions {
@@ -33,6 +29,10 @@ const createSendEmailCommand = (options: SendEmailOptions) => {
   if (!subject) throw new Error('Missing "subject".');
   if (!html && !text) throw new Error('Missing "html" or "text" body.');
 
+  const body: Body = html
+    ? { Html: { Charset: 'UTF-8', Data: html } }
+    : { Text: { Charset: 'UTF-8', Data: text } };
+
   const params: SendEmailCommandInput = {
     Destination: {
       ToAddresses: typeof to === 'string' ? [to] : to,
@@ -40,7 +40,7 @@ const createSendEmailCommand = (options: SendEmailOptions) => {
       CcAddresses: typeof cc === 'string' ? [cc] : cc,
     },
     Message: {
-      Body: {},
+      Body: body,
       Subject: {
         Charset: 'UTF-8',
         Data: subject,
@@ -49,17 +49,6 @@ const createSendEmailCommand = (options: SendEmailOptions) => {
     Source: from,
     ReplyToAddresses: typeof replyTo === 'string' ? [replyTo] : replyTo,
   };
-
-  if (html) {
-    params.Message.Body.Html = {
-      Charset: 'UTF-8',
-      Data: html,
-    };
-  } else if (text)
-    params.Message.Body.Text = {
-      Charset: 'UTF-8',
-      Data: text,
-    };
 
   debug('Created SendEmailCommand. %o', params);
 

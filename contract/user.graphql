@@ -17,7 +17,7 @@ type User implements INode {
 
   createdOn: DateTime!
   deletedOn: DateTime
-  deletedBy: ID!
+  deletedBy: ID
   lastLoginOn: DateTime
   gdprAcceptedOn: DateTime
 
