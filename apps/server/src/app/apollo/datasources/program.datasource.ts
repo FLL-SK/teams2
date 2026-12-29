@@ -1,4 +1,4 @@
-import { BaseDataSource } from './_base.datasource';
+import { BaseDataSource, ByIdLoader, createByIdLoader } from './_base.datasource';
 import { omitNulls } from '../../utils/omit-nulls';
 import { fireAndForget } from '../../utils/fire-and-forget';
 import { ObjectId } from 'mongodb';
@@ -23,23 +23,15 @@ import {
 import { EventMapper, UserMapper } from '../mappers';
 import { UpdateQuery } from 'mongoose';
 import { logger } from '@teams2/logger';
-import Dataloader from 'dataloader';
 import { emailProgramManagerAdded } from '../../utils/emails';
 
 const logBase = logger('DS:Program');
 
 export class ProgramDataSource extends BaseDataSource {
-  declare private loader: Dataloader<string, Program | null, string>;
+  declare private loader: ByIdLoader<Program>;
 
   protected override _initialize() {
-    this.loader = new Dataloader(this.loaderFn.bind(this));
-  }
-
-  private async loaderFn(ids: readonly string[]): Promise<(Program | null)[]> {
-    const oids = ids.map((id) => new ObjectId(id));
-    const rec = await programRepository.find({ _id: { $in: ids } }).exec();
-    const data = oids.map((id) => rec.find((e) => e._id.equals(id)) ?? null);
-    return data.map((r) => ProgramMapper.toProgram(r));
+    this.loader = createByIdLoader(programRepository, ProgramMapper.toProgram);
   }
 
   async getProgram(id: ObjectId): Promise<Program | null> {

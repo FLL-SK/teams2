@@ -1,0 +1,283 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`príjemcovia a texty e-mailov (#299) > emailEventChangedToCoach 1`] = `
+"a@test.sk | Turnaj upravený Turnaj BA: dátum
+[Turnaj upravený Turnaj BA: dátum]
+Turnaj Turnaj BA programu FLL, na ktorý je váš tím Tím 1 registrovaný, bol upravený.
+Nový dátum
+Viac informácií o turnaji nájdete tu https://tms.test/event/1
+----
+b@test.sk | Turnaj upravený Turnaj BA: dátum
+[Turnaj upravený Turnaj BA: dátum]
+Turnaj Turnaj BA programu FLL, na ktorý je váš tím Tím 1 registrovaný, bol upravený.
+Nový dátum
+Viac informácií o turnaji nájdete tu https://tms.test/event/1"
+`;
+
+exports[`príjemcovia a texty e-mailov (#299) > emailEventChangedToEventManagers 1`] = `
+"a@test.sk | Turnaj upravený Turnaj BA: dátum
+[Turnaj upravený Turnaj BA: dátum]
+Turnaj Turnaj BA programu FLL bol upravený.
+Nový dátum
+Viac informácií o turnaji nájdete tu https://tms.test/event/1
+----
+b@test.sk | Turnaj upravený Turnaj BA: dátum
+[Turnaj upravený Turnaj BA: dátum]
+Turnaj Turnaj BA programu FLL bol upravený.
+Nový dátum
+Viac informácií o turnaji nájdete tu https://tms.test/event/1"
+`;
+
+exports[`príjemcovia a texty e-mailov (#299) > emailEventChangedToEventManagers bez zmeny 1`] = `
+"a@test.sk | Turnaj upravený Turnaj BA: 
+[Turnaj upravený Turnaj BA: ]
+Turnaj Turnaj BA programu FLL bol upravený.
+Viac informácií o turnaji nájdete tu https://tms.test/event/1
+----
+b@test.sk | Turnaj upravený Turnaj BA: 
+[Turnaj upravený Turnaj BA: ]
+Turnaj Turnaj BA programu FLL bol upravený.
+Viac informácií o turnaji nájdete tu https://tms.test/event/1"
+`;
+
+exports[`príjemcovia a texty e-mailov (#299) > emailEventManagerAdded 1`] = `
+"admin@test.sk | Pridaný manažér pre turnaj Turnaj BA
+[Pridaný manažér pre turnaj Turnaj BA]
+Používateľ trener@test.sk (trener Test) bol pridaný ako manažér turnaja Turnaj BA.
+Viac informácií o turnaji nájdete tu https://tms.test/event/000000000000000000000011
+----
+spravca-turnaja@test.sk | Pridaný manažér pre turnaj Turnaj BA
+[Pridaný manažér pre turnaj Turnaj BA]
+Používateľ trener@test.sk (trener Test) bol pridaný ako manažér turnaja Turnaj BA.
+Viac informácií o turnaji nájdete tu https://tms.test/event/000000000000000000000011"
+`;
+
+exports[`príjemcovia a texty e-mailov (#299) > emailEventRegistrationConfirmed 1`] = `
+"admin@test.sk | Registrácia tímu na turnaj potvrdená - Tím 1
+[Registrácia tímu na turnaj potvrdená - Tím 1]
+Organizátor turnaja 'Turnaj BA' potvrdil registráciu tímu Tím 1.
+Detaily registrácie nájdete tu https://tms.test/registration/000000000000000000000013
+
+ Potvrdené:x@test.sk
+----
+spravca-turnaja@test.sk | Registrácia tímu na turnaj potvrdená - Tím 1
+[Registrácia tímu na turnaj potvrdená - Tím 1]
+Organizátor turnaja 'Turnaj BA' potvrdil registráciu tímu Tím 1.
+Detaily registrácie nájdete tu https://tms.test/registration/000000000000000000000013
+----
+trener@test.sk | Registrácia tímu na turnaj potvrdená - Tím 1
+[Registrácia tímu na turnaj potvrdená - Tím 1]
+Organizátor turnaja 'Turnaj BA' potvrdil registráciu tímu Tím 1.
+Detaily registrácie nájdete tu https://tms.test/registration/000000000000000000000013"
+`;
+
+exports[`príjemcovia a texty e-mailov (#299) > emailFoodItemChanged 1`] = `
+"a@test.sk | Zmena v stravovaní na turnaji Turnaj BA
+[Zmena v stravovaní na turnaji Turnaj BA]
+Usporiadateľ turnaja 'Turnaj BA' programu 'FLL' zmenil položku stravovania.
+Ak ste stravovanie už objednali, prosím skontrolujte zmeny a prípadne kontaktujte usporiadateľa turnaja.
+
+Pôvodná položka: Obed - 4 EUR
+Nová položka: Obed XL - 5 EUR
+
+Viac informácií o zmenenách na registrácii nájdete tu https://tms.test/registration/1
+----
+b@test.sk | Zmena v stravovaní na turnaji Turnaj BA
+[Zmena v stravovaní na turnaji Turnaj BA]
+Usporiadateľ turnaja 'Turnaj BA' programu 'FLL' zmenil položku stravovania.
+Ak ste stravovanie už objednali, prosím skontrolujte zmeny a prípadne kontaktujte usporiadateľa turnaja.
+
+Pôvodná položka: Obed - 4 EUR
+Nová položka: Obed XL - 5 EUR
+
+Viac informácií o zmenenách na registrácii nájdete tu https://tms.test/registration/1"
+`;
+
+exports[`príjemcovia a texty e-mailov (#299) > emailFoodOrderRemoved 1`] = `
+"admin@test.sk | Objednávka stravy zrušená - Tím 1
+[Objednávka stravy zrušená - Tím 1]
+Používateľ x@test.sk zrušil stravovanie pre tím Tím 1.
+Detaily registrácie nájdete tu https://tms.test/registration/000000000000000000000013
+----
+spravca-turnaja@test.sk | Objednávka stravy zrušená - Tím 1
+[Objednávka stravy zrušená - Tím 1]
+Používateľ x@test.sk zrušil stravovanie pre tím Tím 1.
+Detaily registrácie nájdete tu https://tms.test/registration/000000000000000000000013"
+`;
+
+exports[`príjemcovia a texty e-mailov (#299) > emailFoodOrderUpdated 1`] = `
+"admin@test.sk | Objednávka stravy - Tím 1
+[Objednávka stravy - Tím 1]
+Používateľ x@test.sk objednal stravovanie pre tím Tím 1.
+Detaily registrácie nájdete tu https://tms.test/registration/000000000000000000000013
+
+1) Obed : 4.00 EUR x 2.00 ks = 8.00 EUR
+2) Večera : 4.00 EUR x 2.00 ks = 8.00 EUR
+
+Poznámka: bez lepku
+----
+spravca-turnaja@test.sk | Objednávka stravy - Tím 1
+[Objednávka stravy - Tím 1]
+Používateľ x@test.sk objednal stravovanie pre tím Tím 1.
+Detaily registrácie nájdete tu https://tms.test/registration/000000000000000000000013
+
+1) Obed : 4.00 EUR x 2.00 ks = 8.00 EUR
+2) Večera : 4.00 EUR x 2.00 ks = 8.00 EUR
+
+Poznámka: bez lepku"
+`;
+
+exports[`príjemcovia a texty e-mailov (#299) > emailPasswordReset 1`] = `
+"a@test.sk | Password reset
+reset a@test.sk token"
+`;
+
+exports[`príjemcovia a texty e-mailov (#299) > emailProgramManagerAdded 1`] = `
+"admin@test.sk | Pridaný manažér pre program FLL
+[Pridaný manažér pre program FLL]
+Používateľ trener@test.sk (trener Test) bol pridaný ako manažér programu FLL.
+Viac informácií o programe nájdete tu https://tms.test/program/000000000000000000000012
+----
+spravca-programu@test.sk | Pridaný manažér pre program FLL
+[Pridaný manažér pre program FLL]
+Používateľ trener@test.sk (trener Test) bol pridaný ako manažér programu FLL.
+Viac informácií o programe nájdete tu https://tms.test/program/000000000000000000000012"
+`;
+
+exports[`príjemcovia a texty e-mailov (#299) > emailProgramRegistrationConfirmed 1`] = `
+"admin@test.sk | Registrácia tímu do programu potvrdená - Tím 1
+[Registrácia tímu do programu potvrdená - Tím 1]
+Organizátor programu 'FLL potvrdil registráciu tímu Tím 1.
+Detaily registrácie nájdete tu https://tms.test/registration/000000000000000000000013
+
+ Potvrdené:x@test.sk
+----
+spravca-programu@test.sk | Registrácia tímu do programu potvrdená - Tím 1
+[Registrácia tímu do programu potvrdená - Tím 1]
+Organizátor programu 'FLL potvrdil registráciu tímu Tím 1.
+Detaily registrácie nájdete tu https://tms.test/registration/000000000000000000000013
+----
+trener@test.sk | Registrácia tímu do programu potvrdená - Tím 1
+[Registrácia tímu do programu potvrdená - Tím 1]
+Organizátor programu 'FLL potvrdil registráciu tímu Tím 1.
+Detaily registrácie nájdete tu https://tms.test/registration/000000000000000000000013"
+`;
+
+exports[`príjemcovia a texty e-mailov (#299) > emailTeamRegisteredForEvent 1`] = `
+"spravca-programu@test.sk | Registrácia tímu Tím 1 na turnaj Turnaj BA
+[Registrácia tímu Tím 1 na turnaj Turnaj BA]
+Tím Tím 1 bol úspešne zaregistrovaný na turnaj Turnaj BA programu FLL.
+Detaily registrácie nájdete tu https://tms.test/registration/000000000000000000000013
+----
+spravca-turnaja@test.sk | Registrácia tímu Tím 1 na turnaj Turnaj BA
+[Registrácia tímu Tím 1 na turnaj Turnaj BA]
+Tím Tím 1 bol úspešne zaregistrovaný na turnaj Turnaj BA programu FLL.
+Detaily registrácie nájdete tu https://tms.test/registration/000000000000000000000013
+----
+trener@test.sk | Registrácia tímu Tím 1 na turnaj Turnaj BA
+[Registrácia tímu Tím 1 na turnaj Turnaj BA]
+Tím Tím 1 bol úspešne zaregistrovaný na turnaj Turnaj BA programu FLL.
+Detaily registrácie nájdete tu https://tms.test/registration/000000000000000000000013"
+`;
+
+exports[`príjemcovia a texty e-mailov (#299) > emailTeamRegisteredForProgram 1`] = `
+"spravca-programu@test.sk | Registrácia tímu Tím 1 do programu FLL
+[Registrácia tímu Tím 1 do programu FLL]
+Tím Tím 1 bol úspešne zaregistrovaný do programu FLL.
+Detaily registrácie nájdete https://tms.test/registration/000000000000000000000013
+----
+trener@test.sk | Registrácia tímu Tím 1 do programu FLL
+[Registrácia tímu Tím 1 do programu FLL]
+Tím Tím 1 bol úspešne zaregistrovaný do programu FLL.
+Detaily registrácie nájdete https://tms.test/registration/000000000000000000000013"
+`;
+
+exports[`príjemcovia a texty e-mailov (#299) > emailTeamSizeConfirmed 1`] = `
+"admin@test.sk | Veľkosť tímu potvrdená - Tím 1
+[Veľkosť tímu potvrdená - Tím 1]
+Používateľ x@test.sk potvrdil veľkosť tímu Tím 1 pre turnaj Turnaj BA.
+Detaily registrácie nájdete tu https://tms.test/registration/000000000000000000000013
+----
+spravca-turnaja@test.sk | Veľkosť tímu potvrdená - Tím 1
+[Veľkosť tímu potvrdená - Tím 1]
+Používateľ x@test.sk potvrdil veľkosť tímu Tím 1 pre turnaj Turnaj BA.
+Detaily registrácie nájdete tu https://tms.test/registration/000000000000000000000013"
+`;
+
+exports[`príjemcovia a texty e-mailov (#299) > emailTeamUnregisteredFromEvent 1`] = `
+"spravca-programu@test.sk | Zrušenie registrácia tímu Tím 1
+[Zrušenie registrácia tímu Tím 1]
+Registrácia tímu 'Tím 1' na turnaji 'Turnaj BA' programu FLL bola zrušená užívateľom trener@test.sk (trener Test).
+Detaily registrácie nájdete tu https://tms.test/registration/000000000000000000000013
+----
+spravca-turnaja@test.sk | Zrušenie registrácia tímu Tím 1
+[Zrušenie registrácia tímu Tím 1]
+Registrácia tímu 'Tím 1' na turnaji 'Turnaj BA' programu FLL bola zrušená užívateľom trener@test.sk (trener Test).
+Detaily registrácie nájdete tu https://tms.test/registration/000000000000000000000013
+----
+trener@test.sk | Zrušenie registrácia tímu Tím 1
+[Zrušenie registrácia tímu Tím 1]
+Registrácia tímu 'Tím 1' na turnaji 'Turnaj BA' programu FLL bola zrušená užívateľom trener@test.sk (trener Test).
+Detaily registrácie nájdete tu https://tms.test/registration/000000000000000000000013"
+`;
+
+exports[`príjemcovia a texty e-mailov (#299) > emailTeamUnregisteredFromProgram 1`] = `
+"spravca-programu@test.sk | Zrušenie registrácia tímu Tím 1
+[Zrušenie registrácia tímu Tím 1]
+Registrácia tímu Tím 1 v programe FLL bola zrušená.
+Detaily registrácie nájdete tu https://tms.test/registration/000000000000000000000013
+----
+trener@test.sk | Zrušenie registrácia tímu Tím 1
+[Zrušenie registrácia tímu Tím 1]
+Registrácia tímu Tím 1 v programe FLL bola zrušená.
+Detaily registrácie nájdete tu https://tms.test/registration/000000000000000000000013"
+`;
+
+exports[`príjemcovia a texty e-mailov (#299) > emailUserAcceptedGdprToAdmin 1`] = `
+"admin@test.sk | Akceptované GDPR a@test.sk
+[Akceptované GDPR a@test.sk]
+Používateľ a@test.sk akceptoval GDPR."
+`;
+
+exports[`príjemcovia a texty e-mailov (#299) > emailUserRejectedGdprToAdmin 1`] = `
+"admin@test.sk | Odmietnuté GDPR a@test.sk
+[Odmietnuté GDPR a@test.sk]
+Používateľ a@test.sk odmietol GDPR."
+`;
+
+exports[`príjemcovia a texty e-mailov (#299) > emailUserSignupToAdmin 1`] = `
+"admin@test.sk | Nový účet a@test.sk
+[Nový účet a@test.sk]
+Účet pre email a@test.sk bol vytvorený."
+`;
+
+exports[`príjemcovia a texty e-mailov (#299) > emailUserSignupToUser 1`] = `
+"a@test.sk | Účet bol vytvorený
+[Účet bol vytvorený]
+Účet pre email a@test.sk bol vytvorený."
+`;
+
+exports[`príjemcovia a texty e-mailov (#299) > emailUsernameChanged 1`] = `
+"admin@test.sk | Zmena emailu na profile stary@test.sk na novy@test.sk
+[Zmena emailu na profile stary@test.sk na novy@test.sk]
+Email na profile stary@test.sk bol zmenený na novy@test.sk používateľom x@test.sk.
+Profil je dostupný tu https://tms.test/profile/000000000000000000000001
+----
+novy@test.sk | Zmena emailu na profile stary@test.sk na novy@test.sk
+[Zmena emailu na profile stary@test.sk na novy@test.sk]
+Váš prihlasovaci email bol zmenený.
+Pôvodný email bol stary@test.sk.
+Nový prihlasovací email je novy@test.sk.
+Zmena bola vykonaná používateľom x@test.sk.
+V prípade, že je zmena nesprávna nás kontaktujte.
+Váš profil je dostupný tu https://tms.test/profile/000000000000000000000001
+----
+stary@test.sk | Zmena emailu na profile stary@test.sk na novy@test.sk
+[Zmena emailu na profile stary@test.sk na novy@test.sk]
+Váš prihlasovaci email bol zmenený.
+Pôvodný email bol stary@test.sk.
+Nový prihlasovací email je novy@test.sk.
+Zmena bola vykonaná používateľom x@test.sk.
+V prípade, že je zmena nesprávna nás kontaktujte.
+Váš profil je dostupný tu https://tms.test/profile/000000000000000000000001"
+`;

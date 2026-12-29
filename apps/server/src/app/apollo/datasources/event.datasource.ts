@@ -1,4 +1,4 @@
-import { BaseDataSource } from './_base.datasource';
+import { BaseDataSource, ByIdLoader, createByIdLoader } from './_base.datasource';
 import { omitNulls } from '../../utils/omit-nulls';
 import { fireAndForget } from '../../utils/fire-and-forget';
 import {
@@ -23,7 +23,6 @@ import {
 import { EventMapper, UserMapper } from '../mappers';
 import { ObjectId } from 'mongodb';
 import { QueryFilter } from 'mongoose';
-import Dataloader from 'dataloader';
 import { logger } from '@teams2/logger';
 import { emailEventManagerAdded } from '../../utils/emails';
 import { issueFoodInvoices, modifyFoodType } from '../../domains/event';
@@ -31,17 +30,10 @@ import { issueFoodInvoices, modifyFoodType } from '../../domains/event';
 const logBase = logger('DS:Event');
 
 export class EventDataSource extends BaseDataSource {
-  declare private loader: Dataloader<string, Event | null, string>;
+  declare private loader: ByIdLoader<Event>;
 
   protected override _initialize() {
-    this.loader = new Dataloader(this.loaderFn.bind(this));
-  }
-
-  private async loaderFn(ids: readonly string[]): Promise<(Event | null)[]> {
-    const oids = ids.map((id) => new ObjectId(id));
-    const rec = await eventRepository.find({ _id: { $in: ids } }).exec();
-    const data = oids.map((id) => rec.find((e) => e._id.equals(id)) ?? null);
-    return data.map((r) => EventMapper.toEvent(r));
+    this.loader = createByIdLoader(eventRepository, EventMapper.toEvent);
   }
 
   async getEvent(id: ObjectId | null | undefined): Promise<Event | null> {

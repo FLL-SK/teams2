@@ -1,5 +1,6 @@
 import { ObjectId } from 'mongodb';
 import { ApolloContext } from '../apollo-context';
+import { createByIdLoader } from './_base.datasource';
 import {
   EventDataSource,
   ProgramDataSource,
@@ -54,5 +55,30 @@ describe('BaseDataSource – DataLoadery inicializované v _initialize()', () =>
 
     expect(userFind).toHaveBeenCalledTimes(1);
     expect(user).toMatchObject({ id, username: 'user@example.com' });
+  });
+});
+
+describe('createByIdLoader (#299)', () => {
+  it('načíta záznamy jedným dotazom a vráti ich v poradí ID, chýbajúci ako null', async () => {
+    const [a, b, missing] = [new ObjectId(), new ObjectId(), new ObjectId()];
+    const find = vi.fn(() => ({
+      exec: async () => [
+        { _id: b, name: 'B' },
+        { _id: a, name: 'A' },
+      ],
+    }));
+    const mapper = vi.fn((r: { name: string }) => r.name.toLowerCase());
+    const loader = createByIdLoader<{ _id: ObjectId; name: string }, string>(
+      { find } as unknown as Parameters<
+        typeof createByIdLoader<{ _id: ObjectId; name: string }, string>
+      >[0],
+      mapper,
+    );
+
+    const ids = [a, missing, b].map((id) => id.toString());
+    expect(await Promise.all(ids.map((id) => loader.load(id)))).toEqual(['a', null, 'b']);
+    expect(find).toHaveBeenCalledTimes(1);
+    expect(find).toHaveBeenCalledWith({ _id: { $in: ids } });
+    expect(mapper).toHaveBeenCalledTimes(2);
   });
 });
