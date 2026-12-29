@@ -1,7 +1,3 @@
-# import * from "./shared/scalars.graphql"
-# import * from "./shared/types.graphql"
-# import * from "./user.graphql"
-
 enum NoteType {
   team
   registration

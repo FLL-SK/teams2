@@ -8,5 +8,7 @@ export default defineConfig({
     globals: true,
     include: ['**/*.{spec,test}.ts'],
     reporters: ['default'],
+    // inak by @graphql-tools použili inú kópiu `graphql` (CJS) ako testovaný skript (ESM)
+    server: { deps: { inline: [/@graphql-tools/] } },
   },
 });
