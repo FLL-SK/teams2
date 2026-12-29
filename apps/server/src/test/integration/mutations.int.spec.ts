@@ -61,6 +61,21 @@ describe('GraphQL mutácie (admin)', () => {
       );
       expect(d.toggleEventFoodOrderEnabled.foodOrderEnabled).toBe(true);
     });
+
+    it('toggleEventFoodOrderEnabled bez `enable` prepne aktuálny stav', async () => {
+      const eventId = srv.data.events.Event1;
+      const toggle = async (enable?: boolean) =>
+        (
+          await mutate<G.ToggleEventFoodOrderEnabledMutation>(
+            G.ToggleEventFoodOrderEnabledDocument,
+            { eventId, enable },
+          )
+        ).toggleEventFoodOrderEnabled?.foodOrderEnabled;
+
+      expect(await toggle(true)).toBe(true);
+      expect(await toggle()).toBe(false);
+      expect(await toggle()).toBe(true);
+    });
   });
 
   describe('null a opakované volanie (#296)', () => {
