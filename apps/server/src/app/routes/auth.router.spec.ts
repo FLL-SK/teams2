@@ -10,7 +10,7 @@ const { findActiveByUsername, findByUsername, findOneAndUpdate, create, emailPas
   vi.hoisted(() => ({
     findActiveByUsername: vi.fn(),
     findByUsername: vi.fn(),
-    findOneAndUpdate: vi.fn(() => ({ exec: async () => null })),
+    findOneAndUpdate: vi.fn(() => ({ exec: async (): Promise<unknown> => null })),
     create: vi.fn(),
     emailPasswordReset: vi.fn(),
   }));

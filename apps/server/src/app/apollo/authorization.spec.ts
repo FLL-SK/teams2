@@ -64,7 +64,7 @@ describe('autorizácia s asynchrónnymi kontrolami (regresia #279)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     registrationFindById.mockReturnValue({ exec: async () => registrationDoc() });
-    fileFind.mockReturnValue({ sort: () => ({ exec: async () => [] }) });
+    fileFind.mockReturnValue({ sort: () => ({ exec: async (): Promise<unknown[]> => [] }) });
     groupRegistrations.mockResolvedValue([]);
   });
 
@@ -97,7 +97,11 @@ describe('autorizácia s asynchrónnymi kontrolami (regresia #279)', () => {
     });
 
     it('removeFoodOrder bez objednávky nič neuloží (tréner, registrácia do programu)', async () => {
-      const doc = { ...registrationDoc(), eventId: undefined, foodOrder: undefined };
+      const doc: Record<string, unknown> & { _id: ObjectId } = {
+        ...registrationDoc(),
+        eventId: undefined,
+        foodOrder: undefined,
+      };
       registrationFindById.mockReturnValue({ exec: async () => doc });
       const ds = new RegistrationDataSource({ context: deniedContext({ isCoach: true }) });
       await expect(ds.removeFoodOrder(doc._id)).resolves.toBeTruthy();

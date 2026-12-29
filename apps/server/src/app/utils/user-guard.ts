@@ -176,7 +176,7 @@ export class UserGuard {
   }
 
   /** filter aktívnych registrácií na turnaje / do programov, ktoré používateľ spravuje (alebo null) */
-  protected async managedRegistrationsFilter() {
+  protected async managedRegistrationsFilter(): Promise<Record<string, unknown> | null> {
     const [events, programs] = await Promise.all([
       this.getManagedEvents(),
       this.getManagedPrograms(),

@@ -91,7 +91,7 @@ describe('TeamDataSource – čítanie tímov (#289)', () => {
       exec: async () => [teamDoc],
       sort: () => ({ exec: async () => [teamDoc] }),
     });
-    registrationDistinct.mockReturnValue({ exec: async () => [] });
+    registrationDistinct.mockReturnValue({ exec: async (): Promise<unknown[]> => [] });
   });
 
   it('cudzí používateľ dostane iba verejné údaje tímu', async () => {

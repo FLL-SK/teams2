@@ -9,7 +9,7 @@ import debugLib from 'debug';
 
 const debug = debugLib('auth:configure');
 
-const verifyLogin = async (username: string, password: string): Promise<AuthUser> => {
+const verifyLogin = async (username: string, password: string): Promise<AuthUser | null> => {
   debug('Authenticating user. username=%s', username);
   if (typeof username !== 'string' || typeof password !== 'string') {
     return null;
@@ -38,7 +38,7 @@ export function isTokenIssuedBeforePasswordChange(
 export const verifyUserName = async (
   username: string,
   token?: AuthTokenInfo,
-): Promise<AuthUser> => {
+): Promise<AuthUser | null> => {
   debug('Verifying user. username=%s', username);
 
   const user = await userRepository.findActiveByUsername(username);

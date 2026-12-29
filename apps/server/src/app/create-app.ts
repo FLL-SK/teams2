@@ -2,6 +2,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import passport from 'passport';
 import express, { Express } from 'express';
+import type { AuthUser } from '@teams2/auth-node';
 import { logger } from '@teams2/logger';
 import { configureAuth } from './configure-auth';
 import { getServerConfig } from '../server-config';
@@ -59,17 +60,21 @@ export async function createApp(options: CreateAppOptions = {}): Promise<Express
   const graphQlMW = await bootstrapApolloServer(app);
 
   app.use('/graphql', (req, res, next) => {
-    passport.authenticate('jwt', { session: false }, (err, user) => {
-      if (user) {
-        req.user = user;
-      } else {
-        log.warn('Unauthorized request /graphql from ip=%s', req.ip ?? '-');
+    passport.authenticate(
+      'jwt',
+      { session: false },
+      (_err: Error | null, user?: AuthUser | false) => {
+        if (user) {
+          req.user = user;
+        } else {
+          log.warn('Unauthorized request /graphql from ip=%s', req.ip ?? '-');
 
-        return res.status(401).send('Unauthorized');
-      }
+          return res.status(401).send('Unauthorized');
+        }
 
-      next();
-    })(req, res, next);
+        next();
+      },
+    )(req, res, next);
   });
 
   app.use('/graphql', graphQlMW);

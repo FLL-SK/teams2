@@ -121,6 +121,8 @@ pnpm testseed           # vyčistenie a naplnenie DB testovacími dátami (iba N
 
 Formátovanie: Prettier (`singleQuote`, `printWidth: 100`), 2 medzery, UTF-8, prázdny riadok na konci súboru (`.editorconfig`). Lint: ESLint 9 (jeden `eslint.config.mjs` v koreni). Lint aj formátovanie kontroluje CI pri PR (`pr-check.yaml`) – pred commitom spusti `pnpm lint` a `pnpm format:check`. Zámerne nepoužité parametre a premenné pomenuj s prefixom `_` (napr. `(_parent, args)`).
 
+**Striktnosť TypeScriptu (#296):** klient a všetky `libs` majú `strict: true`, server zatiaľ iba `noImplicitAny` (`strictNullChecks` sa zapína postupne). Zapnuté voľby nevypínaj a chyby neobchádzaj cez `any` ani `!`.
+
 Pravidlá lintu, na ktoré treba myslieť (#302):
 
 - `no-floating-promises` (typová kontrola v celom repozitári) – Promise treba `await`-nuť, ošetriť (`.catch`) alebo zámerné „spusti a nečakaj“ označiť `void` (napr. `void refetch()`, `void navigate('/')`; mutácie s `onError` chybu nevyhodia),
