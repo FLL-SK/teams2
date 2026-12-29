@@ -13,6 +13,8 @@ import { Modal } from '../../../components/modal';
 import { useAppUser } from '../../../components/app-user/use-app-user';
 import { handleExportForEventHub } from './handle-export-for-eventhub';
 import { ManageEventInvitesDialog } from './manage-event-invites-dialog';
+import { ButtonRow } from '../../../components/button-row';
+import { useIsMobile } from '../../../utils/use-is-mobile';
 
 interface PanelEventTeamsProps {
   event: EventFragmentFragment;
@@ -26,6 +28,7 @@ interface PanelEventTeamsProps {
 export function PanelEventTeams(props: PanelEventTeamsProps) {
   const { event, canEdit, registrations: regs } = props;
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
   const [showCoachesEmails, setShowCoachesEmails] = useState(false);
   const [showManageInvites, setShowManageInvites] = useState(false);
   const { isAdmin, isEventManager, isProgramManager } = useAppUser();
@@ -64,7 +67,7 @@ export function PanelEventTeams(props: PanelEventTeamsProps) {
         {(regs ?? []).map((reg, idx) => (
           <ListRow2
             key={reg.id}
-            columns="50px 1fr 100px 100px auto"
+            columns={isMobile ? '30px minmax(0, 1fr)' : '50px 1fr 100px 100px auto'}
             pad="small"
             align="center"
             onClick={
@@ -77,36 +80,53 @@ export function PanelEventTeams(props: PanelEventTeamsProps) {
             <Box>
               <Text>{'(' + (reg.teamNo ? reg.teamNo : '') + ') ' + reg.name}</Text>
               <Text size="small">{fullAddress(reg.address)}</Text>
-            </Box>
-
-            <Box>
-              {canEdit && reg.foodOrder ? (
-                <Tip content="Objednávka jedla">
-                  <CafeteriaIcon color={reg.foodOrder.invoicedOn ? 'green' : undefined} />
-                </Tip>
-              ) : null}
-            </Box>
-
-            <Box direction="row" gap="small">
-              {canEdit ? (
+              {isMobile && canEdit && (
                 <>
-                  <Tip content="Počet členov tímu">
-                    <GroupIcon />
-                  </Tip>
-                  <Text>
-                    {formatTeamSize(reg)}
+                  <Text size="small">
+                    Počet členov: {formatTeamSize(reg)}
                     {!reg.sizeConfirmedOn && ' ?'}
                   </Text>
+                  {reg.foodOrder && (
+                    <Text size="small">
+                      Objednané jedlo{reg.foodOrder.invoicedOn && ' (fakturované)'}
+                    </Text>
+                  )}
                 </>
-              ) : null}
+              )}
             </Box>
-            <Box />
+
+            {!isMobile && (
+              <>
+                <Box>
+                  {canEdit && reg.foodOrder ? (
+                    <Tip content="Objednávka jedla">
+                      <CafeteriaIcon color={reg.foodOrder.invoicedOn ? 'green' : undefined} />
+                    </Tip>
+                  ) : null}
+                </Box>
+
+                <Box direction="row" gap="small">
+                  {canEdit ? (
+                    <>
+                      <Tip content="Počet členov tímu">
+                        <GroupIcon />
+                      </Tip>
+                      <Text>
+                        {formatTeamSize(reg)}
+                        {!reg.sizeConfirmedOn && ' ?'}
+                      </Text>
+                    </>
+                  ) : null}
+                </Box>
+                <Box />
+              </>
+            )}
           </ListRow2>
         ))}
       </Box>
 
       {canEdit && (
-        <Box direction="row" gap="small">
+        <ButtonRow>
           <Button
             label="Export tímov"
             onClick={() =>
@@ -121,7 +141,7 @@ export function PanelEventTeams(props: PanelEventTeamsProps) {
               handleExportForEventHub(event?.program.name ?? '', event.name, regs ?? [])
             }
           />
-        </Box>
+        </ButtonRow>
       )}
 
       <Modal

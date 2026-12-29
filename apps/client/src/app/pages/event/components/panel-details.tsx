@@ -24,6 +24,7 @@ import {
 import { useMutation } from '@apollo/client/react';
 import { YesNoDialog } from '../../../components/dialogs/yes-no-dialog';
 import { MD } from '../../../components/md';
+import { ButtonRow } from '../../../components/button-row';
 
 interface PanelEventDetailsProps {
   event: EventFragmentFragment;
@@ -124,7 +125,7 @@ export function PanelEventDetails(props: PanelEventDetailsProps) {
         </LabelValueGroup>
 
         {canEdit && (
-          <Box direction="row" gap="small">
+          <ButtonRow>
             <Button
               label="Zmeniť"
               onClick={() => setShowEventEditDialog(true)}
@@ -142,7 +143,7 @@ export function PanelEventDetails(props: PanelEventDetailsProps) {
               onClick={() => setConfirmEventArchive(true)}
               disabled={!canEdit || !!event.deletedOn || !!event.archivedOn}
             />
-          </Box>
+          </ButtonRow>
         )}
       </Box>
       <EditEventDialog

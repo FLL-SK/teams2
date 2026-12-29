@@ -13,6 +13,7 @@ import { CheckoutDetails } from './types';
 import { ColorType } from 'grommet/utils';
 import { useAppUser } from '../../../components/app-user/use-app-user';
 import { hasUpcomingEventRegistration } from './has-upcoming-event-registration';
+import { ButtonRow } from '../../../components/button-row';
 
 interface CheckoutSelectEventProps {
   details: CheckoutDetails;
@@ -131,11 +132,11 @@ export function CheckoutSelectEvent(props: CheckoutSelectEventProps) {
         />
       ))}
 
-      <Box justify="between" direction="row">
+      <ButtonRow justify="between">
         <Button label="Späť" onClick={prevStep} />
         <Button plain label="Zrušiť" hoverIndicator onClick={cancel} />
         <Button primary label="Pokračovať" onClick={nextStep} disabled={!details.event?.id} />
-      </Box>
+      </ButtonRow>
     </Box>
   );
 }

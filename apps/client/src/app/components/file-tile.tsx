@@ -1,5 +1,6 @@
 import { Box, Button, Text } from 'grommet';
 import { FileFragmentFragment } from '../_generated/graphql';
+import { useIsMobile } from '../utils/use-is-mobile';
 import { ListRow2 } from './list-row';
 import { Close } from 'grommet-icons';
 
@@ -22,16 +23,17 @@ function formatSize(bytes: number): string {
 
 export function FileTile(props: FileTileProps) {
   const { file, onDelete, readOnly } = props;
+  const isMobile = useIsMobile();
 
   return (
-    <Box flex width="580px">
+    <Box flex width={isMobile ? '100%' : '580px'}>
       <ListRow2
-        columns="1fr 100px auto"
+        columns={isMobile ? 'minmax(0, 1fr) auto auto' : '1fr 100px auto'}
         align="center"
         pad={{ left: 'small', right: 'small' }}
         onClick={() => window.open(file.url, '_self')}
       >
-        <Text>{file.name}</Text>
+        <Text style={isMobile ? { overflowWrap: 'anywhere' } : undefined}>{file.name}</Text>
         <Text>{formatSize(file.size)}</Text>
         <Button
           disabled={readOnly}

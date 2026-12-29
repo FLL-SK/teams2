@@ -1,8 +1,8 @@
 import React from 'react';
 import { appPath } from '@teams2/common';
-import { Nav, Sidebar, Button, Box, Text } from 'grommet';
+import { Nav, Sidebar, Button, Box, Layer, Text } from 'grommet';
+import { Close } from 'grommet-icons';
 import { Location, useLocation, useNavigate } from 'react-router';
-import { UserFragmentFragment } from '../_generated/graphql';
 import { Logo } from './logo';
 import { useAppUser } from './app-user/use-app-user';
 import { getColor } from '../theme';
@@ -31,17 +31,21 @@ interface Badge {
   tip?: string;
 }
 
+/** Mobilné menu – po výbere položky sa zavrie; popis odznakov je text (na dotyku nie je `tip`). */
+const MobileMenuContext = React.createContext<{ onSelect: () => void } | undefined>(undefined);
+
 const MultiBadge = (props: { badges?: Badge[] }) => {
+  const isMobileMenu = !!React.useContext(MobileMenuContext);
   if (!props.badges || props.badges.length === 0) {
     return null;
   }
 
   return (
-    <Box direction="row" align="center" gap="xxsmall">
+    <Box direction="row" align="center" gap="xxsmall" wrap={isMobileMenu}>
       {props.badges.map((badge, idx) => (
         <Box key={idx} pad="xxsmall" background={badge.color} round="small" align="center">
           <Text size="small" color="white" tip={{ content: badge.tip }}>
-            {badge.label}
+            {isMobileMenu && badge.tip ? `${badge.label} ${badge.tip}` : badge.label}
           </Text>
         </Box>
       ))}
@@ -52,15 +56,20 @@ const MultiBadge = (props: { badges?: Badge[] }) => {
 const MenuButton = ({ path, title, icon, onClick, badges }: MenuButtonProps) => {
   const navigate = useNavigate();
   const location = useLocation();
+  const mobileMenu = React.useContext(MobileMenuContext);
+
+  const handleClick = () => {
+    mobileMenu?.onSelect();
+    if (onClick) {
+      onClick();
+    } else if (path) {
+      void navigate(path, { state: { from: location } });
+    }
+  };
 
   return (
-    <StyledButton
-      plain
-      onClick={() =>
-        onClick ? onClick() : path ? navigate(path, { state: { from: location } }) : null
-      }
-    >
-      <Box>
+    <StyledButton plain onClick={handleClick}>
+      <Box pad={mobileMenu ? { vertical: 'small' } : undefined}>
         {icon}
         {title}
         <MultiBadge badges={badges} />
@@ -159,8 +168,6 @@ const Footer = () => {
 };
 
 interface MainMenuProps {
-  responsiveSize: string;
-  userData?: UserFragmentFragment | null;
   regCount?: { unconfirmed: number; unpaid: number; uninvoiced: number; unshipped: number };
 }
 
@@ -178,5 +185,42 @@ export function MainMenu(props: MainMenuProps) {
     >
       <Menu regCount={regCount} />
     </Sidebar>
+  );
+}
+
+interface MobileMenuProps extends MainMenuProps {
+  onClose: () => void;
+}
+
+/** Výsuvné menu na telefóne. */
+export function MobileMenu(props: MobileMenuProps) {
+  const { regCount, onClose } = props;
+
+  return (
+    <Layer
+      position="left"
+      full="vertical"
+      responsive={false}
+      onEsc={onClose}
+      onClickOutside={onClose}
+    >
+      <MobileMenuContext.Provider value={{ onSelect: onClose }}>
+        <Box
+          background="brandLighter"
+          width={{ width: '280px', max: '85vw' }}
+          height="100%"
+          pad="small"
+          overflow={{ vertical: 'auto' }}
+        >
+          <Box direction="row" justify="end" flex={false}>
+            <Button icon={<Close />} onClick={onClose} a11yTitle="Zavrieť menu" />
+          </Box>
+          <Box pad={{ horizontal: 'small' }} gap="large" flex={false}>
+            <Menu regCount={regCount} />
+            <Footer />
+          </Box>
+        </Box>
+      </MobileMenuContext.Provider>
+    </Layer>
   );
 }

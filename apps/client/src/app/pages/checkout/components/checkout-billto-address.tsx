@@ -3,6 +3,7 @@ import { Box, Button, Form, Text } from 'grommet';
 
 import { AddressForm } from './address-form';
 import { AddressInput } from '../../../_generated/graphql';
+import { ButtonRow } from '../../../components/button-row';
 
 interface CheckoutBillToAddressProps {
   address?: AddressInput | null;
@@ -50,11 +51,11 @@ export function CheckoutBillToAddress(props: CheckoutBillToAddressProps) {
       >
         <AddressForm hideContact />
 
-        <Box justify="between" direction="row">
+        <ButtonRow justify="between">
           <Button label="Späť" onClick={prevStep} />
           <Button plain label="Zrušiť" hoverIndicator onClick={cancel} />
           <Button primary label="Pokračovať" type="submit" />
-        </Box>
+        </ButtonRow>
       </Form>
     </Box>
   );

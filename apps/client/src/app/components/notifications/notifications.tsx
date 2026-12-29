@@ -4,8 +4,8 @@ import { Notification } from './notification';
 
 const Container = styled.div`
   position: relative;
-  min-width: 300px;
   width: 400px;
+  max-width: 100%;
   margin: 0 auto;
 `;
 

@@ -24,6 +24,8 @@ import { formatDate } from '@teams2/dateutils';
 type Index = { index: number };
 import { formatTeamSize } from '../../../utils/format-teamsize';
 import { TagPill } from '../../../components/tag-pill';
+import { useIsMobile } from '../../../utils/use-is-mobile';
+import { RegistrationCard, registrationCardHeight } from './registration-card';
 
 interface SelectTeamsProps {
   show: boolean;
@@ -69,24 +71,36 @@ function StatusIcon(props: {
 
 function RegistrationListRow(props: RegistrationListRowProps) {
   const { data, selectTeams } = props;
+  const isMobile = useIsMobile();
   const teamColor =
     data.program.maxTeamSize && data.girlCount + data.boyCount > data.program.maxTeamSize
       ? 'status-critical'
       : undefined;
 
   const checked = selectTeams?.teams.includes(data.team.id);
+  const checkBox = selectTeams && selectTeams.show && (
+    <CheckBox
+      checked={checked}
+      onClick={(e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        selectTeams?.onSelect(data.team.id);
+      }}
+    />
+  );
+
+  if (isMobile) {
+    return (
+      <>
+        {checkBox}
+        <RegistrationCard data={data} />
+      </>
+    );
+  }
+
   return (
     <>
-      {selectTeams && selectTeams.show && (
-        <CheckBox
-          checked={checked}
-          onClick={(e) => {
-            e.stopPropagation();
-            e.preventDefault();
-            selectTeams?.onSelect(data.team.id);
-          }}
-        />
-      )}
+      {checkBox}
       <ListCol linkPath={appPath.registration(data.id)}>
         <TextStriked striked={!!data.team.deletedOn || !!data.canceledOn}>
           {data.team.name}
@@ -189,10 +203,19 @@ const ListWrapper = styled(Box)`
 export function RegistrationList(props: RegistrationListProps) {
   const { rowCount, rowGetter, actionPanel, onClick, selectTeams } = props;
 
-  const getHeight = ({ index }: Index) =>
-    (rowGetter(index)?.team?.tags.length ?? 0) > 0 ? 100 : 50;
+  const isMobile = useIsMobile();
 
-  let cols = '350px 30px 30px 30px 30px 80px 30px 50px 30px 30px 80px auto';
+  const getHeight = ({ index }: Index) => {
+    const data = rowGetter(index);
+    if (isMobile) {
+      return registrationCardHeight(data);
+    }
+    return (data?.team?.tags.length ?? 0) > 0 ? 100 : 50;
+  };
+
+  let cols = isMobile
+    ? 'minmax(0, 1fr)'
+    : '350px 30px 30px 30px 30px 80px 30px 50px 30px 30px 80px auto';
   if (selectTeams?.show) {
     cols = '30px ' + cols;
   }

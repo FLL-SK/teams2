@@ -1,6 +1,7 @@
 import { Box, Button, Text } from 'grommet';
 import { TeamFragmentFragment } from '../../../_generated/graphql';
 import { CheckoutDetails } from './types';
+import { ButtonRow } from '../../../components/button-row';
 
 interface CheckoutErrorProps {
   team?: TeamFragmentFragment;
@@ -19,9 +20,9 @@ export function CheckoutError(props: CheckoutErrorProps) {
     <Box gap="medium">
       <Text>Nepodarilo sa odoslať vašu požiadavku. Skúste neskôr, alebo kontaktujte podporu.</Text>
 
-      <Box justify="between" direction="row">
+      <ButtonRow justify="between">
         <Button primary label="Dokončiť" onClick={nextStep} />
-      </Box>
+      </ButtonRow>
     </Box>
   );
 }

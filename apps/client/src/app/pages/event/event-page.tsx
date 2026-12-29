@@ -62,6 +62,7 @@ import { PanelEventFees } from './components/panel-event-fees';
 import { PanelEventTeams } from './components/panel-event-teams';
 import { useNotification } from '../../components/notifications/notification-provider';
 import { PanelEventFood } from './components/panel-event-food';
+import { ButtonRow } from '../../components/button-row';
 
 export function EventPage() {
   const { id } = useParams();
@@ -218,7 +219,7 @@ export function EventPage() {
       ) : (
         <Box gap="medium">
           {isDeleted && (
-            <Box direction="row" gap="medium" align="center">
+            <ButtonRow gap="medium" align="center">
               <Text color="status-error">Turnaj bol zrušený.</Text>
               {(isAdmin() || isEventManager(event.id) || isProgramManager(event.programId)) && (
                 <Button
@@ -227,10 +228,10 @@ export function EventPage() {
                   onClick={() => undeleteEvent({ variables: { id: event.id } })}
                 />
               )}
-            </Box>
+            </ButtonRow>
           )}
           {isArchived && (
-            <Box direction="row" gap="medium" align="center">
+            <ButtonRow gap="medium" align="center">
               <Text color="status-error">Turnaj nie je aktívny.</Text>
               {(isAdmin() || isEventManager(event.id) || isProgramManager(event.programId)) && (
                 <Button
@@ -239,7 +240,7 @@ export function EventPage() {
                   onClick={() => unarchiveEvent({ variables: { eventId: event.id } })}
                 />
               )}
-            </Box>
+            </ButtonRow>
           )}
           <PanelEventDetails event={event} canEdit={canEdit} />
 

@@ -1,11 +1,12 @@
 import { ReactNode } from 'react';
-import { Text } from 'grommet';
+import { Box, Text } from 'grommet';
 import { ListCol } from '../../../components/list/list-col';
 import { TextStriked } from '../../../components/text-striked';
 import { UserListFragmentFragment } from '../../../_generated/graphql';
 import { BaseList } from '../../../components/list/base-list';
 import { appPath } from '@teams2/common';
 import { formatFullName } from '../../../utils/format-fullname';
+import { useIsMobile } from '../../../utils/use-is-mobile';
 
 type UserListProps = {
   rowCount: number;
@@ -21,6 +22,23 @@ interface UserListRowProps {
 
 function UserListRow(props: UserListRowProps) {
   const { data } = props;
+  const isMobile = useIsMobile();
+
+  if (isMobile) {
+    return (
+      <Box gap="xxsmall" pad={{ horizontal: 'small' }} width="100%">
+        <ListCol linkPath={appPath.profile(data.id)}>
+          <TextStriked striked={!!data.deletedOn} truncate>
+            {data.username}
+          </TextStriked>
+        </ListCol>
+        <Text size="small" truncate>
+          {[formatFullName(data.firstName, data.lastName), data.phone].filter(Boolean).join(' · ')}
+        </Text>
+      </Box>
+    );
+  }
+
   return (
     <>
       <ListCol linkPath={appPath.profile(data.id)}>
@@ -38,15 +56,16 @@ function UserListRow(props: UserListRowProps) {
 
 export function UserList(props: UserListProps) {
   const { rowCount, rowGetter, actionPanel, onSelect } = props;
+  const isMobile = useIsMobile();
 
   return (
     <BaseList
       actionPanel={actionPanel}
       renderRow={(data) => <UserListRow data={data} />}
-      cols="1fr 1fr 1fr"
+      cols={isMobile ? 'minmax(0, 1fr)' : '1fr 1fr 1fr'}
       rowCount={rowCount}
       rowGetter={rowGetter}
-      rowHeight={50}
+      rowHeight={isMobile ? 64 : 50}
       columnGap="medium"
       onRowSelect={(user) => onSelect && onSelect(user)}
     />

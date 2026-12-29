@@ -26,6 +26,7 @@ import { useMutation } from '@apollo/client/react';
 import { fullAddress } from '../../../utils/format-address';
 import { FieldInvoiceIssuedOn } from '../../registrations/components/field-invoiceIssuedOn';
 import { FieldPaidOn } from '../../registrations/components/field-paidOn';
+import { ButtonRow } from '../../../components/button-row';
 
 interface PanelRegistrationBillingProps {
   registration: RegistrationFragmentFragment;
@@ -147,7 +148,7 @@ export function PanelRegistrationBilling(props: PanelRegistrationBillingProps) {
           </LabelValueGroup>
 
           {isAdmin() && (
-            <Box direction="row" width="100%" justify="end" gap="small">
+            <ButtonRow width="100%" justify="end">
               <Button
                 disabled={!!reg.invoiceIssuedOn || !!invoiceProcessing}
                 label="Vytvoriť faktúru"
@@ -200,7 +201,7 @@ export function PanelRegistrationBilling(props: PanelRegistrationBillingProps) {
                   });
                 }}
               />
-            </Box>
+            </ButtonRow>
           )}
         </Box>
       </Panel>

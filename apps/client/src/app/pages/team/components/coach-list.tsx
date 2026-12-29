@@ -3,6 +3,7 @@ import { Anchor, Box, Button, Text } from 'grommet';
 import { Close } from 'grommet-icons';
 import { UserBasicFragmentFragment } from '../../../_generated/graphql';
 import { formatFullName } from '../../../utils/format-fullname';
+import { useIsMobile } from '../../../utils/use-is-mobile';
 
 interface CoachListProps {
   coaches: UserBasicFragmentFragment[];
@@ -12,6 +13,7 @@ interface CoachListProps {
 
 export function CoachList(props: CoachListProps) {
   const { coaches, onRemove, canEdit } = props;
+  const isMobile = useIsMobile();
 
   return (
     <Box gap="small">
@@ -26,12 +28,12 @@ export function CoachList(props: CoachListProps) {
           border={{ side: 'bottom', color: 'light-5' }}
         >
           <Box width="90%" direction="row" wrap gap="medium" align="center">
-            <Box width={{ min: '350px' }}>
+            <Box width={isMobile ? undefined : { min: '350px' }}>
               <Anchor href={appPath.profile(m.id)}>
                 {formatFullName(m.firstName, m.lastName)}
               </Anchor>
             </Box>
-            <Box width={{ min: '350px' }} direction="row" gap="medium" wrap>
+            <Box width={isMobile ? undefined : { min: '350px' }} direction="row" gap="medium" wrap>
               <Text size="small">{m.username}</Text>
               <Text size="small">{m.phone}</Text>
             </Box>

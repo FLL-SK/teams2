@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Box, Button, TextInput } from 'grommet';
+import { Button } from 'grommet';
 import { useAppUser } from '../../components/app-user/use-app-user';
 import { ErrorPage } from '../../components/error-page';
 import {
@@ -20,6 +20,7 @@ import {
   parseTeamListSearchParams,
 } from './components/team-list-params';
 import { useLazyQuery } from '@apollo/client/react';
+import { ListSearch } from '../../components/list/list-search';
 
 export function TeamListPage() {
   const { isAdmin } = useAppUser();
@@ -102,30 +103,28 @@ export function TeamListPage() {
         rowCount={searchResults.length}
         rowGetter={rowGetter}
         actionPanel={
-          <Box direction="row" width="100%">
-            <form onSubmit={handleSearchSubmit}>
-              <TextInput
-                placeholder="Hľadať názov tímu/mesto"
-                onChange={({ target }) => setSearchTextEditing(target.value)}
-                value={searchTextEditing}
-                width="auto"
-              />
-              <button hidden type="submit" />
-            </form>
+          <ListSearch
+            placeholder="Hľadať názov tímu/mesto"
+            value={searchTextEditing}
+            onChange={setSearchTextEditing}
+            onSubmit={handleSearchSubmit}
+          >
             <Button
               icon={<Close />}
+              a11yTitle="Zrušiť hľadanie"
               onClick={() => handleApplyFilter({ ...filter, query: null })}
             />
             <Button
               plain
               icon={Object.keys(filter).length === 0 ? <Filter /> : <Filter color="red" />}
               tip="Filter"
+              a11yTitle="Filter"
               onClick={() => {
                 setShowFilter(true);
                 setSelectedTeam(undefined);
               }}
             />
-          </Box>
+          </ListSearch>
         }
         onSelect={(t) => {
           setSelectedTeam(t.id);

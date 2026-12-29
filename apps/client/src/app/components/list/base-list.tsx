@@ -2,11 +2,12 @@ import { List, ListProps, RowRendererParams } from 'react-virtualized';
 import { AutoSizer } from 'react-virtualized-auto-sizer';
 import 'react-virtualized/styles.css';
 import { ListRow } from '../../components/list/list-row';
-import { ReactNode } from 'react';
+import { ComponentRef, ReactNode, useEffect, useRef } from 'react';
 import styled from 'styled-components';
 import { Box } from 'grommet';
 import { ListHeaderRow } from './list-header-row';
 import { EdgeSizeType } from 'grommet/utils';
+import { useIsMobile } from '../../utils/use-is-mobile';
 
 interface BaseListProps<T = unknown> extends Omit<ListProps, 'height' | 'width' | 'rowRenderer'> {
   rowCount: number;
@@ -44,6 +45,15 @@ export function BaseList<T = unknown>(props: BaseListProps<T>) {
     actionsJustifyContent,
     ...listProps
   } = props;
+  const isMobile = useIsMobile();
+  const listRef = useRef<ComponentRef<typeof List>>(null);
+
+  // List si výšky riadkov pamätá – po ich zmene (otočenie telefónu, pridaný štítok) ich treba prepočítať
+  const heights =
+    typeof rowHeight === 'function'
+      ? Array.from({ length: rowCount }, (_, index) => rowHeight({ index })).join()
+      : String(rowHeight);
+  useEffect(() => listRef.current?.recomputeRowHeights(), [heights]);
 
   const rowRenderer = (props: RowRendererParams) => {
     const { index, /*isScrolling,*/ style } = props;
@@ -73,7 +83,7 @@ export function BaseList<T = unknown>(props: BaseListProps<T>) {
   return (
     <Box height="100%">
       <ListHeaderRow justifyContent={actionsJustifyContent}>{actionPanel}</ListHeaderRow>
-      <ContentPanel>
+      <ContentPanel style={isMobile ? { flex: '1 1 0', minHeight: 0, height: 'auto' } : undefined}>
         {rowCount === 0 && props.onEmptyList && props.onEmptyList()}
         {rowCount > 0 && (
           <AutoSizer
@@ -83,6 +93,7 @@ export function BaseList<T = unknown>(props: BaseListProps<T>) {
               height !== undefined && (
                 <List
                   {...listProps}
+                  ref={listRef}
                   height={height}
                   width={width}
                   rowHeight={rowHeight}

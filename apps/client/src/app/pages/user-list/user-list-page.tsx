@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Box, Button, TextInput } from 'grommet';
+import { Button } from 'grommet';
 import { useAppUser } from '../../components/app-user/use-app-user';
 import { ErrorPage } from '../../components/error-page';
 import {
@@ -20,6 +20,7 @@ import {
   parseUserListSearchParams,
 } from './components/user-list-params';
 import { useSearchParams } from 'react-router';
+import { ListSearch } from '../../components/list/list-search';
 
 export function UserListPage() {
   const { isAdmin } = useAppUser();
@@ -110,26 +111,28 @@ export function UserListPage() {
         rowCount={searchResults.length}
         rowGetter={rowGetter}
         actionPanel={
-          <Box direction="row">
-            <form onSubmit={handleSearchSubmit}>
-              <TextInput
-                placeholder="Hľadať meno/email používateľa"
-                onChange={({ target }) => setSearchText(target.value)}
-                value={searchText}
-              />
-              <button hidden type="submit" />
-            </form>
-            <Button icon={<Close />} onClick={() => setSearchText('')} />
+          <ListSearch
+            placeholder="Hľadať meno/email používateľa"
+            value={searchText}
+            onChange={setSearchText}
+            onSubmit={handleSearchSubmit}
+          >
+            <Button
+              icon={<Close />}
+              a11yTitle="Zrušiť hľadanie"
+              onClick={() => setSearchText('')}
+            />
             <Button
               plain
               icon={Object.keys(filter).length === 0 ? <Filter /> : <Filter color="red" />}
               tip="Filter"
+              a11yTitle="Filter"
               onClick={() => {
                 setShowFilter(true);
                 setSelectedTeam(undefined);
               }}
             />
-          </Box>
+          </ListSearch>
         }
         onSelect={(t) => {
           setSelectedTeam(t.id);

@@ -5,6 +5,7 @@ import { Contact, CheckoutDetails } from './types';
 import { appPath } from '@teams2/common';
 import { LabelValue } from '../../../components/label-value';
 import { LabelValueGroup } from '../../../components/label-value-group';
+import { ButtonRow } from '../../../components/button-row';
 
 interface CheckoutConfirmBillToContactProps {
   details: CheckoutDetails;
@@ -36,7 +37,7 @@ export function CheckoutConfirmBillToContact(props: CheckoutConfirmBillToContact
         <LabelValue label="Email" value={contact.email} />
       </LabelValueGroup>
 
-      <Box justify="between" direction="row">
+      <ButtonRow justify="between">
         <Button label="Späť" onClick={prevStep} />
         <Button plain label="Zrušiť" hoverIndicator onClick={cancel} />
         <Button
@@ -48,7 +49,7 @@ export function CheckoutConfirmBillToContact(props: CheckoutConfirmBillToContact
           }}
           disabled={!contact.email}
         />
-      </Box>
+      </ButtonRow>
     </Box>
   );
 }

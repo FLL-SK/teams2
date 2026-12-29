@@ -9,6 +9,7 @@ import {
 import { useQuery } from '@apollo/client/react';
 import { CheckoutDetails } from './types';
 import { ProductTile } from './product-tile';
+import { ButtonRow } from '../../../components/button-row';
 
 interface CheckoutSelectProductProps {
   team: TeamFragmentFragment;
@@ -40,11 +41,11 @@ export function CheckoutSelectProduct(props: CheckoutSelectProductProps) {
         <ProductTile key={product.id} product={product} onSelect={onSubmit} />
       ))}
 
-      <Box justify="between" direction="row">
+      <ButtonRow justify="between">
         <Button label="Späť" onClick={prevStep} />
         <Button plain label="Zrušiť" hoverIndicator onClick={cancel} />
         <Button primary label="Pokračovať" onClick={nextStep} disabled={!details.program?.id} />
-      </Box>
+      </ButtonRow>
     </Box>
   );
 }

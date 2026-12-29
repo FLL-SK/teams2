@@ -13,6 +13,7 @@ import { LabelValue } from '../../../components/label-value';
 import { formatDate } from '@teams2/dateutils';
 import { EditPricelistItemDialog } from '../../../components/dialogs/edit-pricelist-item-dialog';
 import { EditDateDialog } from '../../../components/dialogs/edit-date-dialog';
+import { ButtonRow } from '../../../components/button-row';
 
 interface PanelEventFoodProps {
   event: EventFragmentFragment;
@@ -111,7 +112,7 @@ export function PanelEventFood(props: PanelEventFoodProps) {
         </>
       )}
       {canEdit && (
-        <Box direction="row" gap="small">
+        <ButtonRow>
           <Button
             label="Upraviť termín"
             onClick={() => setShowModifyDeadlineDialog(true)}
@@ -123,7 +124,7 @@ export function PanelEventFood(props: PanelEventFoodProps) {
             onClick={() => handleExportFoodOrders(event?.program.name ?? '', event.name, regs)}
           />
           <Button label="Vystaviť faktúry za stravovanie" onClick={() => props.onIssueInvoices()} />
-        </Box>
+        </ButtonRow>
       )}
       {showModifyItemDialog && (
         <EditPricelistItemDialog

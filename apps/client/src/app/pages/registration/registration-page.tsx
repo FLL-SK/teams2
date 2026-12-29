@@ -51,6 +51,7 @@ import { formatContact } from '../../utils/format-contact';
 import { emptyOrder, FoodOrderModal } from '../../components/food-order-modal';
 import { handleMutationErrors } from '../../utils/handle_mutation_error';
 import { YesNoDialog } from '../../components/dialogs/yes-no-dialog';
+import { ButtonRow } from '../../components/button-row';
 
 const columnWidth = '460px';
 
@@ -248,7 +249,7 @@ export function RegistrationPage() {
                       />
                     </Box>
                   )}
-                  <Box direction="row" gap="small">
+                  <ButtonRow>
                     <Button
                       size="small"
                       label={
@@ -267,7 +268,7 @@ export function RegistrationPage() {
                         (!canOrderFood && !isAdmin() && !isEventManager(reg.event.id))
                       }
                     />
-                  </Box>
+                  </ButtonRow>
                 </Panel>
               )}
 

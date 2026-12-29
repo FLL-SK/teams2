@@ -16,6 +16,7 @@ import { CheckoutDetails } from './types';
 import { InvoiceItemList } from '../../../components/invoice-item-list';
 import { LabelValueGroup } from '../../../components/label-value-group';
 import { MD } from '../../../components/md';
+import { ButtonRow } from '../../../components/button-row';
 
 interface CheckoutReviewProps {
   team: TeamFragmentFragment;
@@ -198,7 +199,7 @@ export function CheckoutReview(props: CheckoutReviewProps) {
         )}
       </Box>
 
-      <Box justify="between" direction="row">
+      <ButtonRow justify="between">
         <Button label="Späť" onClick={prevStep} />
         <Button plain label="Zrušiť" hoverIndicator onClick={cancel} />
         <Button
@@ -209,7 +210,7 @@ export function CheckoutReview(props: CheckoutReviewProps) {
             !((acceptedProgramTC || !program.conditions) && (acceptedEventTC || !event?.conditions))
           }
         />
-      </Box>
+      </ButtonRow>
     </Box>
   );
 }

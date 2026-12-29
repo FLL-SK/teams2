@@ -1,6 +1,6 @@
 import { appPath } from '@teams2/common';
 import { formatDate } from '@teams2/dateutils';
-import { Box, Text, Paragraph, Tip } from 'grommet';
+import { Box, Button, Text, Paragraph, Tip } from 'grommet';
 import { Cubes, Deliver, Document, Group, Halt, Money } from 'grommet-icons';
 import React, { useCallback } from 'react';
 import { useNavigate } from 'react-router';
@@ -8,6 +8,8 @@ import { ListRow2 } from '../../../components/list-row';
 import { TextStriked } from '../../../components/text-striked';
 import { ProgramListFragmentFragment } from '../../../_generated/graphql';
 import { constructRegistrationsSearchParams } from '../../registrations/components/registration-list-params';
+import { ButtonRow } from '../../../components/button-row';
+import { useIsMobile } from '../../../utils/use-is-mobile';
 
 interface ProgramsListProps {
   programs?: ProgramListFragmentFragment[];
@@ -35,6 +37,7 @@ export function ProgramsList(props: ProgramsListProps) {
 
 function ProgramListRow({ program }: { program: ProgramListFragmentFragment }) {
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
 
   const navigateRegs = useCallback(
     (
@@ -72,6 +75,60 @@ function ProgramListRow({ program }: { program: ProgramListFragmentFragment }) {
   } else if (program.maxTeams && program.maxTeams - program.regCount < 3) {
     maxColor = 'status-warning';
     notice = 'posledné miesta';
+  }
+
+  if (isMobile) {
+    const todo = [
+      { count: program.regUnconfirmed, label: 'nepotvrdené', filter: { notConfirmed: true } },
+      { count: program.regNotInvoiced, label: 'nefakturované', filter: { notInvoiced: true } },
+      { count: program.regUnpaid, label: 'nezaplatené', filter: { notPaid: true } },
+      { count: program.regNotShipped, label: 'neodoslané', filter: { notShipped: true } },
+    ].filter((t) => t.count > 0);
+
+    return (
+      <ListRow2
+        columns="minmax(0, 1fr)"
+        onClick={() => navigate(appPath.program(program.id))}
+        pad="small"
+        border="top"
+      >
+        <Box gap="small">
+          <Box direction="row" gap="small">
+            <Box width={{ width: '20px', min: '20px' }} background={program.color ?? undefined} />
+            <Box>
+              <TextStriked striked={!!program.deletedOn}>{program.name}</TextStriked>
+              {program.group && <Text size="small">{program.group}</Text>}
+              <Text size="small">
+                {formatDate(program.startDate)} – {formatDate(program.endDate)}
+              </Text>
+              <Text size="small">
+                Tímy/sety: {program.teamsInvolved}/{program.regSetCount}
+              </Text>
+              {notice && (
+                <Text size="small" color={maxColor}>
+                  {notice}
+                </Text>
+              )}
+            </Box>
+          </Box>
+          <ButtonRow>
+            <Button
+              size="small"
+              label={`Registrácie: ${program.regCount}/${program.maxTeams ? program.maxTeams : '-'}`}
+              onClick={navigateRegs}
+            />
+            {todo.map((t) => (
+              <Button
+                key={t.label}
+                size="small"
+                label={`${t.count} ${t.label}`}
+                onClick={(e: React.MouseEvent) => navigateRegs(e, t.filter)}
+              />
+            ))}
+          </ButtonRow>
+        </Box>
+      </ListRow2>
+    );
   }
 
   return (

@@ -174,6 +174,7 @@ Pravidlá lintu, na ktoré treba myslieť (#302):
 - Logger: `const log = logger('DS:Tag'); log.extend('metoda')`. Na serveri a v `libs/auth-node` nepoužívaj `debug` priamo. Tajomstvá, obsah e-mailov ani celé HTTP odpovede neloguj – maskovanie v `libs/logger` (`sanitize.ts`) je iba poistka (#299).
 - Polia, ktoré nastavuje konštruktor predka (napr. DataLoader v `BaseDataSource._initialize()`), deklaruj ako `declare private loader: …` – inak ich pri `target` ≥ ES2022 (sémantika „define“, Vitest/oxc) prepíše inicializácia poľa podtriedy na `undefined`.
 - UI: komponenty Grommet, štýly cez styled-components, notifikácie cez `useNotification`, chyby mutácií cez `utils/handle_mutation_error.ts`.
+- Mobilné rozloženie (#265) platí do 768 px – zisťuj ho cez `useIsMobile()` (`utils/use-is-mobile.ts`). Riadky tlačidiel píš cez `ButtonRow` (zalomí sa), dvojice popisok/hodnota cez `LabelValue`, dialógy cez `Modal` – na telefóne sa prispôsobia samy. Riadky s pevnými stĺpcami (`ListRow2`) majú na telefóne vlastné rozloženie s údajmi pod sebou (vzor `EventListTile`, `InvoiceItemList`). Virtualizované zoznamy (`BaseList`) zobrazujú na telefóne karty (vzor `RegistrationCard`) – ich výšku treba vrátiť v `rowHeight`; vyhľadávanie nad zoznamom píš cez `ListSearch`. Význam ikony nesmie byť iba v `Tip` (na dotyku sa nezobrazí).
 
 ## Testy
 

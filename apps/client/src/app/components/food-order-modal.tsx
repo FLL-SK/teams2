@@ -11,12 +11,12 @@ import {
   TextInput,
   Tabs,
   Tab,
-  Box,
   TableHeader,
 } from 'grommet';
 import { Modal } from './modal';
 import React, { useEffect } from 'react';
 import { formatDate } from '@teams2/dateutils';
+import { ButtonRow } from './button-row';
 
 interface Address {
   name: string;
@@ -115,7 +115,7 @@ export function FoodOrderModal(props: FoodOrderModalProps) {
       title="Objednávka stravovania"
       show={true}
       footer={
-        <Box direction="row" gap="medium" width="100%" justify="between">
+        <ButtonRow gap="medium" width="100%" justify="between">
           <Button
             label="Späť"
             onClick={() => setActiveTab(activeTab - 1)}
@@ -128,7 +128,7 @@ export function FoodOrderModal(props: FoodOrderModalProps) {
           {activeTab < 3 && (
             <Button primary label="Ďalej" onClick={() => setActiveTab(activeTab + 1)} />
           )}
-        </Box>
+        </ButtonRow>
       }
     >
       {props.availableItems.length === 0 && (

@@ -1,5 +1,6 @@
 import { Box, Button, Paragraph, Text } from 'grommet';
 import { TeamFragmentFragment } from '../../../_generated/graphql';
+import { ButtonRow } from '../../../components/button-row';
 
 interface CheckoutIntroProps {
   team: TeamFragmentFragment;
@@ -23,10 +24,10 @@ export function CheckoutIntro(props: CheckoutIntroProps) {
         materiálov. Pred odoslaním požiadavky na registráciu budete môcť všetky údaje skontrolovať a
         upraviť.
       </Paragraph>
-      <Box justify="between" direction="row">
+      <ButtonRow justify="between">
         <Button label="Späť" onClick={prevStep} />
         <Button primary label="Pokračovať" onClick={nextStep} />
-      </Box>
+      </ButtonRow>
     </Box>
   );
 }
