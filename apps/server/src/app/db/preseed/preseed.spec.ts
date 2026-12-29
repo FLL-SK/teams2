@@ -40,7 +40,7 @@ describe('preSeedAdmin (#281)', () => {
   });
 
   it('nový superadmin – náhodné nezahashované heslo (hashuje hook), nie username', async () => {
-    findOne.mockReturnValue({ exec: async () => null });
+    findOne.mockReturnValue({ exec: async (): Promise<unknown> => null });
     await preSeedAdmin();
     const data = create.mock.calls[0][0];
     expect(data.username).toBe('sa@example.com');

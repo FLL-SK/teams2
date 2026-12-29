@@ -85,6 +85,7 @@
     "@testing-library/react": "^16.3.3",
     "@types/cors": "^2.8.19",
     "@types/debug": "^4.1.13",
+    "@types/express": "^5.0.6",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/lodash": "^4.17.28",
     "@types/morgan": "^1.9.10",

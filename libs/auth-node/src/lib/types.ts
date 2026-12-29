@@ -23,9 +23,9 @@ export interface AuthSignupData {
 
 export type SecretGetterFn = () => string;
 
-export type VerifyUserLoginFn = (username: string, password: string) => Promise<AuthUser>;
+export type VerifyUserLoginFn = (username: string, password: string) => Promise<AuthUser | null>;
 
 /** overí používateľa z prihlasovacieho tokenu (existencia, aktívny účet, token nie je starší ako zmena hesla) */
-export type VerifyUserIdFn = (username: string, token?: AuthTokenInfo) => Promise<AuthUser>;
+export type VerifyUserIdFn = (username: string, token?: AuthTokenInfo) => Promise<AuthUser | null>;
 
 export type LoginOkFn = (user: AuthUser) => Promise<void>;
