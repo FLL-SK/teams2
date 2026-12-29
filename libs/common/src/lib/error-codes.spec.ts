@@ -6,6 +6,9 @@ describe('errorCodeToMessage (#290)', () => {
       'Nemáte oprávnenie na vykonanie tejto akcie.',
     );
     expect(errorCodeToMessage('team_already_registered')).toBe('Tím je už zaregistrovaný.');
+    expect(errorCodeToMessage('team_registered_for_other_event')).toBe(
+      'Tím je už v tomto programe zaregistrovaný na iný turnaj, ktorý sa ešte neodohral.',
+    );
   });
 
   it('neznámy kód vráti „Chyba <kód>.“', () => {

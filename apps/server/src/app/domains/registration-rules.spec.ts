@@ -1,6 +1,7 @@
 import { ObjectId } from 'mongodb';
 import {
   checkEventRegistration,
+  checkOtherEventRegistrations,
   checkProgramRegistration,
   MAX_FOOD_ITEM_QUANTITY,
   priceFoodOrderItems,
@@ -75,6 +76,44 @@ describe('checkEventRegistration (#283)', () => {
       maxTeams: 1,
     };
     expect(checkEventRegistration(closed, teamId, 5, admin)).toBeNull();
+  });
+});
+
+describe('checkOtherEventRegistrations (#241)', () => {
+  const ERR = 'team_registered_for_other_event';
+
+  it('bez inej registrácie alebo s už odohraným turnajom sa dá registrovať', () => {
+    expect(checkOtherEventRegistrations([], coach)).toBeNull();
+    expect(checkOtherEventRegistrations([{ date: day('2026-11-25') }], coach)).toBeNull();
+  });
+
+  it('budúci, dnešný a nedatovaný turnaj registráciu blokuje', () => {
+    expect(checkOtherEventRegistrations([{ date: day('2026-12-05') }], coach)).toBe(ERR);
+    expect(checkOtherEventRegistrations([{ date: day('2026-11-26') }], coach)).toBe(ERR);
+    expect(checkOtherEventRegistrations([{}], coach)).toBe(ERR);
+    expect(
+      checkOtherEventRegistrations(
+        [{ date: day('2026-11-20') }, { date: day('2026-12-05') }],
+        coach,
+      ),
+    ).toBe(ERR);
+  });
+
+  it('zmazaný a archivovaný turnaj sa ignoruje', () => {
+    const date = day('2026-12-05');
+    expect(
+      checkOtherEventRegistrations(
+        [
+          { date, deletedOn: NOW },
+          { date, archivedOn: NOW },
+        ],
+        coach,
+      ),
+    ).toBeNull();
+  });
+
+  it('admin má výnimku', () => {
+    expect(checkOtherEventRegistrations([{ date: day('2026-12-05') }], admin)).toBeNull();
   });
 });
 

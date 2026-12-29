@@ -6,14 +6,19 @@ import {
   GetEventsDocument,
   GetEventsQuery,
   GetEventsQueryVariables,
+  TeamRegistrationFragmentFragment,
 } from '../../../_generated/graphql';
 import { useLazyQuery } from '@apollo/client/react';
 import { CheckoutDetails } from './types';
 import { ColorType } from 'grommet/utils';
+import { useAppUser } from '../../../components/app-user/use-app-user';
+import { hasUpcomingEventRegistration } from './has-upcoming-event-registration';
 
 interface CheckoutSelectEventProps {
   details: CheckoutDetails;
   ignoreEvents?: string[];
+  /** registrácie tímu – v programe je povolený iba jeden neodohraný turnaj (#241) */
+  teamRegistrations?: TeamRegistrationFragmentFragment[];
   onSubmit: (event: EventListFragmentFragment) => void;
   nextStep: () => void;
   prevStep: () => void;
@@ -21,7 +26,16 @@ interface CheckoutSelectEventProps {
 }
 
 export function CheckoutSelectEvent(props: CheckoutSelectEventProps) {
-  const { details, onSubmit, nextStep, prevStep, cancel, ignoreEvents = [] } = props;
+  const {
+    details,
+    onSubmit,
+    nextStep,
+    prevStep,
+    cancel,
+    ignoreEvents = [],
+    teamRegistrations = [],
+  } = props;
+  const { isAdmin } = useAppUser();
   const [fetchEvents, { data, loading }] = useLazyQuery<GetEventsQuery, GetEventsQueryVariables>(
     GetEventsDocument,
     {
@@ -37,6 +51,10 @@ export function CheckoutSelectEvent(props: CheckoutSelectEventProps) {
       });
     }
   }, [details.program, fetchEvents]);
+
+  // admin má výnimku, rovnako ako na serveri
+  const hasOtherEvent =
+    !isAdmin() && hasUpcomingEventRegistration(teamRegistrations, details.program?.id, today);
 
   const df = React.useCallback(
     (event: EventListFragmentFragment) => {
@@ -79,9 +97,17 @@ export function CheckoutSelectEvent(props: CheckoutSelectEventProps) {
         return { isDisabled: true, notice: '', color: 'status-ok' as ColorType };
       }
 
+      if (hasOtherEvent) {
+        return {
+          isDisabled: true,
+          notice: 'Tím je už registrovaný na iný turnaj',
+          color: 'status-warning' as ColorType,
+        };
+      }
+
       return { isDisabled: false, notice: '', color: 'status-ok' as ColorType };
     },
-    [ignoreEvents, today, details.teamId],
+    [ignoreEvents, today, details.teamId, hasOtherEvent],
   );
 
   if (loading) {

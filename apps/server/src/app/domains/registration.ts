@@ -10,6 +10,7 @@ import { logger } from '@teams2/logger';
 import { File, RegistrationInput, RegistrationPayload } from '../_generated/graphql';
 import { RegistrationMapper } from '../apollo/mappers';
 import {
+  EventData,
   eventRepository,
   InvoiceItemData,
   invoiceItemRepository,
@@ -33,7 +34,11 @@ import {
 } from '../utils/emails';
 import { appPath } from '@teams2/common';
 import { QueryFilter } from 'mongoose';
-import { checkEventRegistration, checkProgramRegistration } from './registration-rules';
+import {
+  checkEventRegistration,
+  checkOtherEventRegistrations,
+  checkProgramRegistration,
+} from './registration-rules';
 
 const logLib = logger('domain:Registration');
 
@@ -363,6 +368,25 @@ async function copyInvoiceItemsToRegistration(registrationId: ObjectId) {
   }
 }
 
+/** ostatné turnaje programu, na ktoré má tím nezrušenú registráciu (aj nepotvrdenú) */
+async function findOtherRegisteredEvents(
+  event: Pick<EventData, '_id' | 'programId'>,
+  teamId: ObjectId,
+): Promise<EventData[]> {
+  const eventIds = await registrationRepository
+    .distinct('eventId', {
+      teamId,
+      programId: event.programId,
+      eventId: { $nin: [null, event._id] },
+      canceledOn: null,
+    })
+    .exec();
+  return eventRepository
+    .find({ _id: { $in: eventIds } })
+    .lean()
+    .exec();
+}
+
 export async function createEventRegistration(
   eventId: ObjectId,
   teamId: ObjectId,
@@ -386,9 +410,11 @@ export async function createEventRegistration(
     ? await registrationRepository.countDocuments({ eventId, canceledOn: null }).exec()
     : 0;
   // termín, pozvánky, kapacita, zmazaný/archivovaný turnaj – predtým kontroloval iba klient (#283)
-  const ruleError = checkEventRegistration(event, teamId, activeRegistrations, {
-    isAdmin: ctx.userGuard.isAdmin(),
-  });
+  const isAdmin = ctx.userGuard.isAdmin();
+  const ruleError =
+    checkEventRegistration(event, teamId, activeRegistrations, { isAdmin }) ??
+    // iba jeden neodohraný turnaj v programe (#241)
+    checkOtherEventRegistrations(await findOtherRegisteredEvents(event, teamId), { isAdmin });
   if (ruleError) {
     log.warn('Event registration rejected teamId=%s eventId=%s %s', teamId, eventId, ruleError);
     throw new DomainError(ruleError);
