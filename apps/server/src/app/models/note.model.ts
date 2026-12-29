@@ -5,20 +5,20 @@ import { NoteType } from '../_generated/graphql';
 const Types = Schema.Types;
 
 export interface NoteData {
-  _id?: ObjectId;
+  _id: ObjectId;
   type: NoteType;
   ref: ObjectId;
   text: string;
   title?: string;
   createdOn: Date;
   createdBy: ObjectId;
-  updatedOn?: Date;
-  updatedBy?: ObjectId;
-  deletedOn?: Date;
-  deletedBy?: ObjectId;
+  updatedOn?: Date | null;
+  updatedBy?: ObjectId | null;
+  deletedOn?: Date | null;
+  deletedBy?: ObjectId | null;
 }
 
-export type NoteDocument = (Document<unknown, unknown, NoteData> & NoteData) | null;
+export type NoteDocument = Document<unknown, unknown, NoteData> & NoteData;
 
 export interface NoteModel extends Model<NoteData> {
   clean(): Promise<DeleteResult>; // remove all docs from repo

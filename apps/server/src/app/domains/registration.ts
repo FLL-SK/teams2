@@ -10,6 +10,7 @@ import { logger } from '@teams2/logger';
 import { File, RegistrationInput, RegistrationPayload } from '../_generated/graphql';
 import { RegistrationMapper } from '../apollo/mappers';
 import {
+  NewRecord,
   EventData,
   eventRepository,
   InvoiceItemData,
@@ -356,7 +357,7 @@ async function copyInvoiceItemsToRegistration(registrationId: ObjectId) {
   const items = await invoiceItemRepository.find(q).lean().exec();
 
   for (const item of items) {
-    const ri: InvoiceItemData = {
+    const ri: NewRecord<InvoiceItemData> = {
       registrationId,
       lineNo: item.lineNo,
       text: item.text,
@@ -425,7 +426,7 @@ export async function createEventRegistration(
     throw new DomainError('team_not_found');
   }
 
-  const newReg: RegistrationData = {
+  const newReg: NewRecord<RegistrationData> = {
     programId: event.programId,
     eventId,
     teamId,
@@ -484,7 +485,7 @@ export async function createProgramRegistration(
     throw new DomainError('team_not_found');
   }
 
-  const newReg: RegistrationData = {
+  const newReg: NewRecord<RegistrationData> = {
     programId: programId,
     teamId,
     createdOn: new Date(),

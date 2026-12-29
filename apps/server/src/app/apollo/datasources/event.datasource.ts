@@ -1,6 +1,7 @@
 import { BaseDataSource } from './_base.datasource';
 import { fireAndForget } from '../../utils/fire-and-forget';
 import {
+  NewRecord,
   EventData,
   eventRepository,
   RegistrationData,
@@ -73,7 +74,7 @@ export class EventDataSource extends BaseDataSource {
       this.userGuard.isProgramManager(input.programId),
     );
     const { maxTeams, ...evtData } = input;
-    const u: EventData = {
+    const u: NewRecord<EventData> = {
       ...evtData,
       managersIds: [],
       foodTypes: [],

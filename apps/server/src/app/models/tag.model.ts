@@ -5,14 +5,14 @@ import { TagColorType } from '../_generated/graphql';
 const Types = Schema.Types;
 
 export interface TagData {
-  _id?: ObjectId;
+  _id: ObjectId;
   label: string; // tag text
   color: TagColorType; // tag color
-  deletedOn?: Date;
-  deletedBy?: ObjectId;
+  deletedOn?: Date | null;
+  deletedBy?: ObjectId | null;
 }
 
-export type TagDocument = (Document<unknown, unknown, TagData> & TagData) | null;
+export type TagDocument = Document<unknown, unknown, TagData> & TagData;
 
 export interface TagModel extends Model<TagData> {
   clean(): Promise<DeleteResult>; // remove all docs from repo

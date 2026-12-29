@@ -7,9 +7,9 @@ import { RegistrationType } from './program.model';
 const Types = Schema.Types;
 
 export interface RegistrationData {
-  _id?: ObjectId;
+  _id: ObjectId;
   programId: ObjectId;
-  eventId?: ObjectId;
+  eventId?: ObjectId | null;
   teamId: ObjectId;
   teamNo?: string;
 
@@ -18,37 +18,36 @@ export interface RegistrationData {
 
   createdOn: Date;
   createdBy: ObjectId;
-  confirmedOn?: Date;
-  confirmedBy?: ObjectId;
-  canceledOn?: Date;
-  canceledBy?: ObjectId;
+  confirmedOn?: Date | null;
+  confirmedBy?: ObjectId | null;
+  canceledOn?: Date | null;
+  canceledBy?: ObjectId | null;
 
-  invoiceIssuedOn?: Date;
-  invoiceIssuedBy?: ObjectId;
-  invoiceSentOn?: Date;
+  invoiceIssuedOn?: Date | null;
+  invoiceIssuedBy?: ObjectId | null;
+  invoiceSentOn?: Date | null;
   invoiceRef?: string;
   invoiceNote?: string;
 
-  paidOn?: Date;
+  paidOn?: Date | null;
 
   shipmentGroup?: string;
-  shippedOn?: Date;
+  shippedOn?: Date | null;
 
   girlCount?: number;
   boyCount?: number;
   coachCount?: number;
-  sizeConfirmedOn?: Date;
+  sizeConfirmedOn?: Date | null;
 
   type: RegistrationType;
   teamsImpacted: number;
   childrenImpacted?: number;
   setCount: number;
 
-  foodOrder?: OrderData;
+  foodOrder?: OrderData | null;
 }
 
-export type RegistrationDocument =
-  (Document<unknown, unknown, RegistrationData> & RegistrationData) | null;
+export type RegistrationDocument = Document<unknown, unknown, RegistrationData> & RegistrationData;
 
 interface CountRegistrationsFilter {
   onlyNotInvoiced?: boolean;

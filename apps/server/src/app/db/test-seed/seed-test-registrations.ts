@@ -1,4 +1,5 @@
 import {
+  NewRecord,
   eventRepository,
   RegistrationData,
   registrationRepository,
@@ -14,7 +15,7 @@ import { logger } from '@teams2/logger';
 import { admin_username } from './seed-test-users';
 
 type TestSeedData = Omit<
-  RegistrationData,
+  NewRecord<RegistrationData>,
   'teamId' | 'eventId' | 'programId' | 'createdOn' | 'createdBy' | 'billTo' | 'shipTo'
 > & {
   event: string;
@@ -129,7 +130,7 @@ export async function seedTestRegistrations() {
     const regOn = addDays(new Date(), d.registeredOnOffset);
     const invoicedOn = d.invoicedOnOffset ? addDays(new Date(), d.invoicedOnOffset) : undefined;
 
-    const et: RegistrationData = {
+    const et: NewRecord<RegistrationData> = {
       programId: e.programId,
       eventId: e._id,
       teamId: t._id,
@@ -155,7 +156,7 @@ export async function seedTestRegistrations() {
       invoiceItems = await invoiceItemRepository.find({ programId: p._id }).exec();
     }
     for (const ii of invoiceItems) {
-      const iit: InvoiceItemData = {
+      const iit: NewRecord<InvoiceItemData> = {
         registrationId: r._id,
         lineNo: ii.lineNo,
         text: ii.text,

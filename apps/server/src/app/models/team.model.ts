@@ -5,7 +5,7 @@ import { AddressData, addressSchema } from './address.model';
 const Types = Schema.Types;
 
 export interface TeamData {
-  _id?: ObjectId;
+  _id: ObjectId;
   name: string;
   coachesIds: ObjectId[];
   tagIds: ObjectId[];
@@ -14,11 +14,11 @@ export interface TeamData {
   shipTo?: AddressData;
   useBillTo?: boolean;
   createdOn: Date;
-  deletedOn?: Date;
-  deletedBy?: ObjectId;
+  deletedOn?: Date | null;
+  deletedBy?: ObjectId | null;
 }
 
-export type TeamDocument = (Document<unknown, unknown, TeamData> & TeamData) | null;
+export type TeamDocument = Document<unknown, unknown, TeamData> & TeamData;
 
 export interface TeamModel extends Model<TeamData> {
   clean(): Promise<DeleteResult>; // remove all docs from repo

@@ -1,5 +1,5 @@
 import { BaseDataSource } from './_base.datasource';
-import { TagData, tagRepository } from '../../models';
+import { NewRecord, TagData, tagRepository } from '../../models';
 import { Tag, TagInput } from '../../_generated/graphql';
 import { TagMapper } from '../mappers';
 import { ObjectId } from 'mongodb';
@@ -52,7 +52,7 @@ export class TagDataSource extends BaseDataSource {
   async createTag(input: TagInput): Promise<Tag> {
     await this.userGuard.require('Create tag', this.userGuard.isAdmin());
 
-    const t: TagData = { color: 'TC1', ...input };
+    const t: NewRecord<TagData> = { color: 'TC1', ...input };
     const tag = await tagRepository.create(t);
     return TagMapper.toTag(tag);
   }

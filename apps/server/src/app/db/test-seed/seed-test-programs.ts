@@ -1,4 +1,5 @@
 import {
+  NewRecord,
   InvoiceItemData,
   invoiceItemRepository,
   ProgramData,
@@ -8,9 +9,9 @@ import {
 import { logger } from '@teams2/logger';
 import { addDays } from 'date-fns';
 
-type TestSeedData = Omit<ProgramData, 'startDate' | 'endDate'> & {
+type TestSeedData = Omit<NewRecord<ProgramData>, 'startDate' | 'endDate'> & {
   managers?: string[];
-  invoiceItems: InvoiceItemData[];
+  invoiceItems: NewRecord<InvoiceItemData>[];
   startOffset: number;
   endOffset: number;
 };
@@ -60,7 +61,7 @@ const log = logger('testseed:Programs');
 
 export async function seedTestPrograms() {
   for (const d of seedTestProgramData) {
-    const p: ProgramData = {
+    const p: NewRecord<ProgramData> = {
       name: d.name,
       managersIds: d.managersIds,
       description: d.description,

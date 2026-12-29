@@ -5,10 +5,10 @@ import { AddressData, addressSchema } from './address.model';
 export interface OrderData {
   _id?: ObjectId;
   createdOn: Date;
-  updatedOn?: Date;
-  invoicedOn?: Date;
+  updatedOn?: Date | null;
+  invoicedOn?: Date | null;
   invoiceRef?: string;
-  sentOn?: Date;
+  sentOn?: Date | null;
   note?: string;
   billTo: AddressData;
   shipTo?: AddressData;

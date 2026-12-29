@@ -1,0 +1,9 @@
+{
+  // dočasné (#296): adresáre, ktoré už spĺňajú `strict` – kontroluje ich `pnpm typecheck`.
+  // Chyby v importovaných súboroch mimo zoznamu skript ignoruje; ďalší adresár pridaj do `include`.
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "strict": true
+  },
+  "include": ["src/app/models/**/*.ts"]
+}

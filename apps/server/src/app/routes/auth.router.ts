@@ -3,7 +3,7 @@ import { logger } from '@teams2/logger';
 import express from 'express';
 import passport from 'passport';
 import { rateLimit, RateLimitRequestHandler } from 'express-rate-limit';
-import { UserData, userRepository } from '../models';
+import { NewRecord, UserData, userRepository } from '../models';
 import { emailUserSignupToAdmin, emailUserSignupToUser } from '../utils/emails';
 import { getActiveUserPasswordHash, requestPasswordReset } from '../utils/password-reset';
 import { AuthUser, createToken, verifyPasswordResetToken, verifyToken } from '@teams2/auth-node';
@@ -166,7 +166,7 @@ router.post('/signup', authRateLimiters.signup, async function (req, res) {
   }
 
   log.info('New signup %s', username);
-  const nu: UserData = {
+  const nu: NewRecord<UserData> = {
     username,
     password,
     firstName,
