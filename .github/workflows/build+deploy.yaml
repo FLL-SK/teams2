@@ -5,6 +5,12 @@ on:
     branches:
       - main
 
+# Naraz beží najviac jeden build a nasadenie, ďalší beh počká (#312).
+# Rozbehnuté nasadenie sa nesmie prerušiť; z čakajúcich behov GitHub ponechá iba posledný.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
