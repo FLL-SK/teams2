@@ -1,4 +1,4 @@
-import { BaseDataSource } from './_base.datasource';
+import { BaseDataSource, ByIdLoader, createByIdLoader } from './_base.datasource';
 import { fireAndForget } from '../../utils/fire-and-forget';
 import {
   eventRepository,
@@ -20,7 +20,6 @@ import {
 } from '../../_generated/graphql';
 import { OrderMapper, RegistrationMapper } from '../mappers';
 import { ObjectId } from 'mongodb';
-import Dataloader from 'dataloader';
 import {
   emailTeamSizeConfirmed,
   emailEventRegistrationConfirmed,
@@ -34,17 +33,10 @@ import { formatTeamNo } from '../../utils/format-teamNo';
 import { priceFoodOrderItems } from '../../domains/registration-rules';
 
 export class RegistrationDataSource extends BaseDataSource {
-  declare private loader: Dataloader<string, Registration | null, string>;
+  declare private loader: ByIdLoader<Registration>;
 
   protected override _initialize() {
-    this.loader = new Dataloader(this.loaderFn.bind(this));
-  }
-
-  private async loaderFn(ids: readonly string[]): Promise<(Registration | null)[]> {
-    const oids = ids.map((id) => new ObjectId(id));
-    const rec = await registrationRepository.find({ _id: { $in: ids } }).exec();
-    const data = oids.map((id) => rec.find((e) => e._id.equals(id)) ?? null);
-    return data.map((r) => RegistrationMapper.toRegistration(r));
+    this.loader = createByIdLoader(registrationRepository, RegistrationMapper.toRegistration);
   }
 
   async getRegistration(id: ObjectId): Promise<Registration | null> {

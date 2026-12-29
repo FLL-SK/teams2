@@ -71,7 +71,7 @@ apps/server/src/
   server-config.ts        konfigurácia z premenných prostredia
   app/apollo/
     resolvers/            GraphQL resolvery (tenké, volajú datasources)
-    datasources/          biznis logika + autorizácia (UserGuard), DataLoadery
+    datasources/          biznis logika + autorizácia (UserGuard), DataLoadery (createByIdLoader)
     mappers/              mapovanie Mongoose dokumentov -> GraphQL typy
     scalars/              vlastné skaláry (DateTime, ID, …)
   app/models/             Mongoose modely (*Repository)

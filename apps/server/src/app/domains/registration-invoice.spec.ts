@@ -1,7 +1,7 @@
 import { ObjectId } from 'mongodb';
 import { ApolloContext } from '../apollo/apollo-context';
 import { UserGuard } from '../utils/user-guard';
-import { createRegistrationInvoice, emailRegistrationInvoice } from './registration';
+import { createRegistrationInvoice, emailRegistrationInvoice } from './registration-invoice';
 
 const { postInvoice, emailInvoice, findById } = vi.hoisted(() => ({
   postInvoice: vi.fn(),

@@ -1,4 +1,4 @@
-import { BaseDataSource } from './_base.datasource';
+import { BaseDataSource, ByIdLoader, createByIdLoader } from './_base.datasource';
 import { omitNulls } from '../../utils/omit-nulls';
 import {
   NewRecord,
@@ -19,24 +19,16 @@ import {
 } from '../../_generated/graphql';
 import { RegistrationMapper, TeamMapper } from '../mappers';
 import { ObjectId } from 'mongodb';
-import Dataloader from 'dataloader';
 import { QueryFilter } from 'mongoose';
 import { logger } from '@teams2/logger';
 
 const logBase = logger('DS:Team');
 
 export class TeamDataSource extends BaseDataSource {
-  declare private loader: Dataloader<string, Team | null, string>;
+  declare private loader: ByIdLoader<Team>;
 
   protected override _initialize() {
-    this.loader = new Dataloader(this.loaderFn.bind(this));
-  }
-
-  private async loaderFn(ids: readonly string[]): Promise<(Team | null)[]> {
-    const oids = ids.map((id) => new ObjectId(id));
-    const rec = await teamRepository.find({ _id: { $in: oids } }).exec();
-    const data = oids.map((id) => rec.find((e) => e._id.equals(id)) ?? null);
-    return data.map((r) => TeamMapper.toTeam(r));
+    this.loader = createByIdLoader(teamRepository, TeamMapper.toTeam);
   }
 
   async getTeam(id: ObjectId): Promise<Team | null> {
