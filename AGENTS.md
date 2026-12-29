@@ -111,6 +111,7 @@ pnpm dev:server         # iba server / pnpm dev:client – iba klient
 pnpm build:all          # generate + build servera aj klienta do dist/
 pnpm test               # testy všetkých projektov (vitest run)
 pnpm test --project server   # testy jedného projektu (server|client|common|dateutils|logger|auth-node|auth-react|scripts)
+pnpm test:coverage      # testy všetkých projektov s meraním pokrytia (report v coverage/)
 pnpm test:integration   # integračné testy servera (MongoDB v pamäti)
 pnpm e2e                # E2E testy (Playwright, API je mockované)
 pnpm lint               # lint celého repozitára (eslint .) – bez chýb aj bez varovaní
@@ -190,6 +191,11 @@ Pravidlá lintu, na ktoré treba myslieť (#302):
 - Testy nesmú vyžadovať reálnu (bežiacu) MongoDB, AWS ani SuperFaktúru – externé závislosti mockuj. MongoDB v pamäti (integračné testy nižšie) je povolená.
 - Spúšťanie: `pnpm test --project <projekt>`, všetko `pnpm test`, watch režim `pnpm test:watch`. Pred testami servera/klienta musí byť spustený `pnpm generate`.
 
+- **Testy stránok klienta** – pomocníci v `apps/client/src/test/` (#300):
+  - `createMockApi({ nazovOperacie: (variables) => data })` – Apollo klient, ktorý odpovedá podľa názvu operácie; polia, ktoré test neuvedie, doplní ako `null`. Odoslané premenné vráti `callsOf('nazovOperacie')`. Odpoveď musí mať tvar podľa dotazu v `apps/client/graphql` (napr. `{ updateUser: { user } }`),
+  - `renderPage(<Page />, { route, url, api, user })` – vykreslí stránku s routerom, používateľom a notifikáciami (vráti `notify`).
+- **Pokrytie** (`pnpm test:coverage`, V8, konfigurácia v koreňovom `vitest.config.mts`): report je v `coverage/index.html`, v CI ako artefakt `coverage` pri behu `PR check`. Počíta aj súbory bez testov, nezahŕňa integračné a E2E testy. Limity zatiaľ nie sú nastavené.
+
 ### Integračné testy servera – MongoDB v pamäti
 
 - Testujú celý server: Express + passport/JWT + Apollo + datasources + Mongoose nad skutočnou MongoDB (**8.0.16**, rovnaká ako v produkcii) cez `mongodb-memory-server-core`.
@@ -214,7 +220,7 @@ Pravidlá lintu, na ktoré treba myslieť (#302):
 ## CI/CD a nasadenie
 
 - `.github/workflows/build+deploy.yaml`: pri **pushi do `main`** sa nainštaluje pnpm (`pnpm/action-setup`, verzia z `packageManager`) a Node podľa `.nvmrc`, spustí sa `pnpm install --frozen-lockfile`, `pnpm build:all`, zostavia sa Docker obrazy `fllsk/tms-client` a `fllsk/tms-server` (`Dockerfile.client`, `Dockerfile.server`), pushnú sa na Docker Hub a **nasadia na produkčný server** (`docker-compose.yaml`). Behy idú po jednom (`concurrency`, #312) – ďalší počká a z viacerých čakajúcich sa vykoná iba posledný, staršie GitHub označí ako zrušené.
-- `.github/workflows/pr-check.yaml`: pri PR spustí `generate`, lint, `format:check`, typecheck, unit aj integračné testy, build a `pnpm audit --prod` (informatívne). E2E testy CI nespúšťa – over ich lokálne.
+- `.github/workflows/pr-check.yaml`: pri PR spustí `generate`, lint, `format:check`, typecheck, unit testy (s pokrytím, report je artefakt `coverage`) aj integračné testy, build a `pnpm audit --prod` (informatívne). E2E testy CI nespúšťa – over ich lokálne.
 - Pri zmene závislostí aktualizuj `pnpm-lock.yaml` (CI používa `--frozen-lockfile`).
 - Server image (`Dockerfile.server`, `node:26-slim`) inštaluje iba produkčné závislosti (`pnpm install --prod`) – balíky potrebné za behu servera musia byť v `dependencies`, nástroje a klientske knižnice v `devDependencies`.
 - Pri zmene verzie Node uprav `.nvmrc`, `engines` v `package.json`, `Dockerfile.server` a `target` v `scripts/build-server.mjs`.
