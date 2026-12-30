@@ -23,7 +23,7 @@ import { useSearchParams } from 'react-router';
 import { ListSearch } from '../../components/list/list-search';
 
 export function UserListPage() {
-  const { isAdmin } = useAppUser();
+  const { user, isAdmin } = useAppUser();
   const [selectedTeam, setSelectedTeam] = React.useState<string>();
   const [showFilter, setShowFilter] = React.useState(false);
   const [filter, setFilter] = useState<UserListFilterValues>({});
@@ -101,7 +101,7 @@ export function UserListPage() {
 
   const rowGetter = (index: number) => (index < searchResults.length ? searchResults[index] : null);
 
-  if (!isAdmin) {
+  if (user && !isAdmin()) {
     return <ErrorPage title="Nemáte oprávnenie na zobrazenie používateľov." />;
   }
 

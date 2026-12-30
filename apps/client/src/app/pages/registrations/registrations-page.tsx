@@ -43,7 +43,7 @@ import { useIsMobile } from '../../utils/use-is-mobile';
 const localStoreFilterEntry = 'registrations-filter';
 
 export function RegistrationsPage() {
-  const { isAdmin } = useAppUser();
+  const { user, isAdmin } = useAppUser();
   const isMobile = useIsMobile();
   const [selectedReg, setSelectedReg] = useState<string>();
   const [showFilter, setShowFilter] = useState(false);
@@ -230,7 +230,9 @@ export function RegistrationsPage() {
     handleExportRegisteredTeams(progData?.getProgram.name ?? '', registrations ?? []);
   const toggleMultiTag = () => setShowMultiTag(!showMultiTag);
 
-  if (!isAdmin) {
+  // správca programu sem príde zo zoznamu programov, server mu vráti iba registrácie jeho programov
+  const canView = isAdmin() || (user?.managingPrograms ?? []).length > 0;
+  if (user && !canView) {
     return <ErrorPage title="Nemáte oprávnenie na zobrazenie registrácií." />;
   }
 
