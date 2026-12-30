@@ -17,6 +17,8 @@ export interface RegistrationListFilterValues {
   notShipped?: boolean;
   notConfirmedSize?: boolean;
   notConfirmed?: boolean;
+  /** iba tímy bez registrácie na turnaj (platí pre registrácie do programu) */
+  noEvent?: boolean;
   showInactivePrograms?: boolean;
   regType?: 'prog' | 'event';
 }

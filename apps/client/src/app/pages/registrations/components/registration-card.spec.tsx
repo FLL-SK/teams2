@@ -1,12 +1,14 @@
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { Grommet } from 'grommet';
 import { MemoryRouter } from 'react-router';
 import { RegistrationListFragmentFragment } from '../../../_generated/graphql';
 import { RegistrationCard, registrationCardHeight } from './registration-card';
+import { TeamEvents } from './team-events';
 
 const registration = (overrides: object = {}) =>
   ({
     id: 'r1',
+    teamId: 't1',
     team: {
       id: 't1',
       name: 'Žabky',
@@ -22,11 +24,11 @@ const registration = (overrides: object = {}) =>
     ...overrides,
   }) as unknown as RegistrationListFragmentFragment;
 
-const renderCard = (data: RegistrationListFragmentFragment) =>
+const renderCard = (data: RegistrationListFragmentFragment, teamEvents?: TeamEvents) =>
   render(
     <Grommet>
       <MemoryRouter>
-        <RegistrationCard data={data} />
+        <RegistrationCard data={data} teamEvents={teamEvents} />
       </MemoryRouter>
     </Grommet>,
   );
@@ -55,6 +57,19 @@ describe('RegistrationCard (#265)', () => {
     ]) {
       expect(screen.getByRole('img', { name })).toBeTruthy();
     }
+  });
+
+  it('ukáže registráciu na turnaj, iba ak pozná turnaje tímov (#335)', () => {
+    renderCard(registration(), new Map([['t1', ['Turnaj Košice']]]));
+    expect(screen.getByRole('img', { name: 'Registrácia na turnaj: Turnaj Košice' })).toBeTruthy();
+    cleanup();
+
+    renderCard(registration(), new Map());
+    expect(screen.getByRole('img', { name: 'Bez registrácie na turnaj' })).toBeTruthy();
+    cleanup();
+
+    renderCard(registration());
+    expect(screen.queryByText('Turnaj')).toBeNull();
   });
 
   it('výška karty ráta s turnajom a štítkami', () => {

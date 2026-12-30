@@ -36,6 +36,8 @@ import { MultitagPanel } from './components/multitag-panel';
 import { Modal } from '../../components/modal';
 import { handleExportRegisteredTeams } from './components/handle-export-regs';
 import { ListSearch } from '../../components/list/list-search';
+import { CheckmarkDouble } from '../../components/checkmark-double-icon';
+import { getTeamEvents } from './components/team-events';
 import { useIsMobile } from '../../utils/use-is-mobile';
 
 const localStoreFilterEntry = 'registrations-filter';
@@ -63,7 +65,7 @@ export function RegistrationsPage() {
     });
 
   const [searchText, setSearchText] = useState('');
-  const [registrations, setRegistrations] = useState<RegistrationListFragmentFragment[]>([]);
+  const [submittedSearch, setSubmittedSearch] = useState('');
 
   const [showMultiTag, setShowMultiTag] = useState(false);
 
@@ -77,17 +79,9 @@ export function RegistrationsPage() {
     AddTagsToTeamDocument,
   );
 
-  const coachesEmails: string[] = useMemo(
-    () =>
-      registrations
-        ? registrations.reduce((t: string[], reg) => {
-            const c = (reg?.team.coaches ?? [])
-              .map((c) => c.username)
-              .filter((c) => !t.includes(c));
-            return [...t, ...c];
-          }, [])
-        : [],
-    [registrations],
+  const teamEvents = useMemo(
+    () => getTeamEvents(regsData?.getProgramRegistrations ?? []),
+    [regsData],
   );
 
   // prepare search entries for text search
@@ -124,33 +118,47 @@ export function RegistrationsPage() {
       if (filter.regType === 'prog') {
         ok = ok && !item.eventId;
       }
+      if (filter.regType === 'prog' && filter.noEvent) {
+        ok = ok && !teamEvents.has(item.teamId);
+      }
       if (filter.regType === 'event') {
         ok = ok && !!item.eventId;
       }
       return ok;
     },
-    [filter],
+    [filter, teamEvents],
   );
 
-  // apply full text search
+  // zoznam sa odvodzuje z údajov, odoslaného hľadania a filtra – zmena filtra platí hneď
+  const registrations = useMemo(
+    () =>
+      searchOptions
+        .filter((item) => item.text.includes(submittedSearch.toLocaleLowerCase()))
+        .map((item) => item.value)
+        .filter(applyFilter)
+        .sort((a, b) => a.team.name.localeCompare(b.team.name)),
+    [searchOptions, submittedSearch, applyFilter],
+  );
+
+  const coachesEmails: string[] = useMemo(
+    () => [
+      ...new Set(registrations.flatMap((reg) => (reg.team.coaches ?? []).map((c) => c.username))),
+    ],
+    [registrations],
+  );
+
   const handleSearchSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const results = searchOptions
-      .filter((item) => item.text.includes(searchText.toLocaleLowerCase()))
-      .map((item) => item.value)
-      .filter(applyFilter);
-    results.sort((a, b) => a.team.name.localeCompare(b.team.name));
-    setRegistrations(results);
+    setSubmittedSearch(searchText);
   };
 
-  // if no search text, show all teams
-  useEffect(() => {
-    if (searchText.length === 0) {
-      const reg = searchOptions.map((l) => l.value).filter(applyFilter);
-      reg.sort((a, b) => a.team.name.localeCompare(b.team.name));
-      setRegistrations(reg);
+  // hľadanie sa spustí odoslaním, vymazaný text ho hneď zruší
+  const handleSearchChange = (text: string) => {
+    setSearchText(text);
+    if (text.length === 0) {
+      setSubmittedSearch('');
     }
-  }, [searchText, searchOptions, applyFilter]);
+  };
 
   // if no searchParams provided for the page, then get filter from the local store
   useEffect(() => {
@@ -213,6 +221,9 @@ export function RegistrationsPage() {
 
   const rowGetter = (index: number) => (index < registrations.length ? registrations[index] : null);
 
+  // pri registráciách na turnaj má turnaj každý riadok – stav ani prepínač nemajú význam
+  const isProgramList = filter.regType === 'prog';
+
   const exportShipping = () =>
     exportRegistrationsForShipping(progData?.getProgram.name ?? '', registrations);
   const exportTeams = () =>
@@ -237,20 +248,21 @@ export function RegistrationsPage() {
         <RegistrationList
           rowCount={registrations.length}
           rowGetter={rowGetter}
+          teamEvents={isProgramList ? teamEvents : undefined}
           selectTeams={{ show: showTeamSelect, teams: selectedTeamIds, onSelect: handleSelectTeam }}
           actionPanel={
             <Box>
               <ListSearch
                 placeholder="Hľadať názov tímu/mesto"
                 value={searchText}
-                onChange={setSearchText}
+                onChange={handleSearchChange}
                 onSubmit={handleSearchSubmit}
                 width="200px"
               >
                 <Button
                   icon={<Close />}
                   a11yTitle="Zrušiť hľadanie"
-                  onClick={() => setSearchText('')}
+                  onClick={() => handleSearchChange('')}
                 />
                 <Button
                   icon={Object.keys(filter).length > 0 ? <Filter color="red" /> : <Filter />}
@@ -261,6 +273,15 @@ export function RegistrationsPage() {
                     setSelectedReg(undefined);
                   }}
                 />
+                {isProgramList && (
+                  <Button
+                    icon={<CheckmarkDouble color={filter.noEvent ? 'red' : undefined} />}
+                    tip="Iba tímy bez registrácie na turnaj"
+                    a11yTitle="Iba tímy bez registrácie na turnaj"
+                    aria-pressed={!!filter.noEvent}
+                    onClick={() => handleApplyFilter({ ...filter, noEvent: !filter.noEvent })}
+                  />
+                )}
                 {isMobile ? (
                   <Menu
                     icon={<More />}
