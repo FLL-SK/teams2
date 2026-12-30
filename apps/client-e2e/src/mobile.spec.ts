@@ -284,6 +284,7 @@ test.describe('zoznamy administrátora – karty na telefóne', () => {
   test.use({ viewport: { width: 360, height: 740 } });
 
   const TEAM_COUNT = 40;
+  const admin = { ...user, isAdmin: true };
   const tag = { __typename: 'Tag', id: 'tag-1', label: 'Škola', color: 'TC5', deletedOn: null };
   // každý tretí tím má štítok – karty majú rôznu výšku
   const teams = Array.from({ length: TEAM_COUNT }, (_, i) => ({
@@ -291,6 +292,8 @@ test.describe('zoznamy administrátora – karty na telefóne', () => {
     id: `team-${i}`,
     name: `Tím ${String(i).padStart(2, '0')} s veľmi dlhým názvom z Banskej Bystrice`,
     tags: i % 3 === 0 ? [tag] : [],
+    // ten istý používateľ musí byť všade rovnaký, inak ho cache klienta prepíše
+    coaches: [admin],
   }));
   const registrations = teams.map((t, i) => ({
     ...registration,
@@ -301,7 +304,6 @@ test.describe('zoznamy administrátora – karty na telefóne', () => {
     event,
     confirmedOn: i % 2 === 0 ? registration.confirmedOn : null,
   }));
-  const admin = { ...user, isAdmin: true };
 
   const mockAdmin = (page: Page, programRegistrations: object[] = registrations) =>
     mockApi(page, {

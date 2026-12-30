@@ -23,7 +23,7 @@ import { useLazyQuery } from '@apollo/client/react';
 import { ListSearch } from '../../components/list/list-search';
 
 export function TeamListPage() {
-  const { isAdmin } = useAppUser();
+  const { user, isAdmin } = useAppUser();
   const [selectedTeam, setSelectedTeam] = useState<string>();
   const [showFilter, setShowFilter] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -93,7 +93,7 @@ export function TeamListPage() {
 
   const rowGetter = (index: number) => (index < searchResults.length ? searchResults[index] : null);
 
-  if (!isAdmin) {
+  if (user && !isAdmin()) {
     return <ErrorPage title="Nemáte oprávnenie na zobrazenie tímov." />;
   }
 
