@@ -28,6 +28,9 @@ export function parseRegistrationsSearchParams(
   if (searchParams.has('nc')) {
     values.notConfirmed = searchParams.get('nc') === 'true';
   }
+  if (searchParams.has('ne')) {
+    values.noEvent = searchParams.get('ne') === 'true';
+  }
   if (searchParams.has('ip')) {
     values.showInactivePrograms = searchParams.get('ip') === 'true';
   }
@@ -71,6 +74,9 @@ export function constructRegistrationsSearchParams(
   }
   if (values.notConfirmed) {
     searchParams.append('nc', 'true');
+  }
+  if (values.noEvent) {
+    searchParams.append('ne', 'true');
   }
   if (values.showInactivePrograms) {
     searchParams.append('ip', 'true');

@@ -303,7 +303,7 @@ test.describe('zoznamy administrátora – karty na telefóne', () => {
   }));
   const admin = { ...user, isAdmin: true };
 
-  const mockAdmin = (page: Page) =>
+  const mockAdmin = (page: Page, programRegistrations: object[] = registrations) =>
     mockApi(page, {
       user: USER,
       graphql: {
@@ -326,7 +326,7 @@ test.describe('zoznamy administrátora – karty na telefóne', () => {
             managers: [],
           },
         }),
-        getProgramRegistrations: () => ({ getProgramRegistrations: registrations }),
+        getProgramRegistrations: () => ({ getProgramRegistrations: programRegistrations }),
       },
     });
 
@@ -357,6 +357,26 @@ test.describe('zoznamy administrátora – karty na telefóne', () => {
     await page.getByRole('menuitem', { name: 'Hromadné štítky' }).click();
     await expect(page.getByRole('button', { name: 'Pridaj štítky vybraným tímom' })).toBeVisible();
     await expect(page.getByRole('checkbox').first()).toBeAttached();
+    await expectReadable(page);
+  });
+
+  test('registrácie do programu – prepínač tímov bez registrácie na turnaj (#335)', async ({
+    page,
+  }) => {
+    await mockAdmin(page, [
+      ...registrations.map((r) => ({ ...r, eventId: null, event: null })),
+      { ...registrations[0], id: 'reg-event' },
+    ]);
+    await page.goto(`/registrations?p=${PROGRAM_ID}&rt=prog`);
+    await expect(page.getByText('Tím 00')).toBeVisible();
+    await expect(
+      page.getByRole('img', { name: `Registrácia na turnaj: ${event.name}` }),
+    ).toBeVisible();
+    await expectReadable(page);
+
+    await page.getByRole('button', { name: 'Iba tímy bez registrácie na turnaj' }).click();
+    await expect(page.getByText('Tím 00')).toHaveCount(0);
+    await expect(page.getByText('Tím 01')).toBeVisible();
     await expectReadable(page);
   });
 

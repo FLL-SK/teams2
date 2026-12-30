@@ -13,6 +13,7 @@ import {
   Cafeteria as CafeteriaIcon,
 } from 'grommet-icons';
 
+import { CheckmarkDouble } from '../../../components/checkmark-double-icon';
 import { ListCol } from '../../../components/list/list-col';
 import { TextStriked } from '../../../components/text-striked';
 import { RegistrationListFragmentFragment } from '../../../_generated/graphql';
@@ -26,6 +27,7 @@ import { formatTeamSize } from '../../../utils/format-teamsize';
 import { TagPill } from '../../../components/tag-pill';
 import { useIsMobile } from '../../../utils/use-is-mobile';
 import { RegistrationCard, registrationCardHeight } from './registration-card';
+import { formatTeamEvents, TeamEvents } from './team-events';
 
 interface SelectTeamsProps {
   show: boolean;
@@ -40,11 +42,14 @@ type RegistrationListProps = {
   actionPanel: ReactNode;
   onClick: (team: RegistrationListFragmentFragment) => unknown;
   selectTeams?: SelectTeamsProps;
+  /** turnaje tímov; ak chýba, stĺpec s registráciou na turnaj sa nezobrazí */
+  teamEvents?: TeamEvents;
 };
 
 interface RegistrationListRowProps {
   data: RegistrationListFragmentFragment;
   selectTeams?: SelectTeamsProps;
+  teamEvents?: TeamEvents;
 }
 
 const colorOK = 'limegreen';
@@ -70,7 +75,7 @@ function StatusIcon(props: {
 }
 
 function RegistrationListRow(props: RegistrationListRowProps) {
-  const { data, selectTeams } = props;
+  const { data, selectTeams, teamEvents } = props;
   const isMobile = useIsMobile();
   const teamColor =
     data.program.maxTeamSize && data.girlCount + data.boyCount > data.program.maxTeamSize
@@ -93,7 +98,7 @@ function RegistrationListRow(props: RegistrationListRowProps) {
     return (
       <>
         {checkBox}
-        <RegistrationCard data={data} />
+        <RegistrationCard data={data} teamEvents={teamEvents} />
       </>
     );
   }
@@ -139,6 +144,19 @@ function RegistrationListRow(props: RegistrationListRowProps) {
         textNotOK="nepotvrdená"
         SIcon={Checkmark}
       />
+
+      {teamEvents && (
+        <ListCol>
+          <Text alignSelf="center">
+            <Tip content={formatTeamEvents(teamEvents.get(data.teamId))}>
+              <CheckmarkDouble
+                a11yTitle={formatTeamEvents(teamEvents.get(data.teamId))}
+                color={teamEvents.has(data.teamId) ? colorOK : colorNotOK}
+              />
+            </Tip>
+          </Text>
+        </ListCol>
+      )}
 
       <ListCol>
         <Text alignSelf="center">{data.shipmentGroup ?? '-'}</Text>
@@ -201,7 +219,7 @@ const ListWrapper = styled(Box)`
 `;
 
 export function RegistrationList(props: RegistrationListProps) {
-  const { rowCount, rowGetter, actionPanel, onClick, selectTeams } = props;
+  const { rowCount, rowGetter, actionPanel, onClick, selectTeams, teamEvents } = props;
 
   const isMobile = useIsMobile();
 
@@ -215,7 +233,7 @@ export function RegistrationList(props: RegistrationListProps) {
 
   let cols = isMobile
     ? 'minmax(0, 1fr)'
-    : '350px 30px 30px 30px 30px 80px 30px 50px 30px 30px 80px auto';
+    : `350px 30px 30px 30px 30px ${teamEvents ? '30px ' : ''}80px 30px 50px 30px 30px 80px auto`;
   if (selectTeams?.show) {
     cols = '30px ' + cols;
   }
@@ -224,7 +242,9 @@ export function RegistrationList(props: RegistrationListProps) {
     <ListWrapper>
       <BaseList
         actionPanel={actionPanel}
-        renderRow={(data) => <RegistrationListRow data={data} selectTeams={selectTeams} />}
+        renderRow={(data) => (
+          <RegistrationListRow data={data} selectTeams={selectTeams} teamEvents={teamEvents} />
+        )}
         cols={cols}
         rowCount={rowCount}
         rowGetter={rowGetter}

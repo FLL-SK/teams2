@@ -10,11 +10,13 @@ import {
 } from 'grommet-icons';
 import { appPath } from '@teams2/common';
 import { RegistrationListFragmentFragment } from '../../../_generated/graphql';
+import { CheckmarkDouble } from '../../../components/checkmark-double-icon';
 import { ListCol } from '../../../components/list/list-col';
 import { TagPill } from '../../../components/tag-pill';
 import { TextStriked } from '../../../components/text-striked';
 import { fullAddress } from '../../../utils/format-address';
 import { formatTeamSize } from '../../../utils/format-teamsize';
+import { formatTeamEvents, TeamEvents } from './team-events';
 
 const colorOK = 'limegreen';
 const colorNotOK = 'light-4';
@@ -35,8 +37,14 @@ function Status(props: { ok: boolean; label: string; title: string; SIcon: Icon 
 export const registrationCardHeight = (data: RegistrationListFragmentFragment | null) =>
   142 + (data?.event ? 22 : 0) + (data?.team.tags.length ? 32 : 0);
 
+interface RegistrationCardProps {
+  data: RegistrationListFragmentFragment;
+  /** turnaje tímov; ak chýba, stav registrácie na turnaj sa nezobrazí */
+  teamEvents?: TeamEvents;
+}
+
 /** Riadok zoznamu registrácií na telefóne. */
-export function RegistrationCard({ data }: { data: RegistrationListFragmentFragment }) {
+export function RegistrationCard({ data, teamEvents }: RegistrationCardProps) {
   const tooManyMembers =
     !!data.program.maxTeamSize && data.girlCount + data.boyCount > data.program.maxTeamSize;
 
@@ -69,6 +77,14 @@ export function RegistrationCard({ data }: { data: RegistrationListFragmentFragm
           title={`Registrácia ${data.confirmedOn ? 'potvrdená' : 'nepotvrdená'}`}
           SIcon={Checkmark}
         />
+        {teamEvents && (
+          <Status
+            ok={teamEvents.has(data.teamId)}
+            label="Turnaj"
+            title={formatTeamEvents(teamEvents.get(data.teamId))}
+            SIcon={CheckmarkDouble}
+          />
+        )}
         <Status
           ok={!!data.invoiceIssuedOn}
           label="Faktúra"
