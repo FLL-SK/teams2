@@ -1,4 +1,4 @@
-import { appPath } from '@teams2/common';
+import { appPath, EventFeeSource, getEventFeeSource } from '@teams2/common';
 import { formatDate } from '@teams2/dateutils';
 import { Anchor, Box, Button, Text } from 'grommet';
 import { useState, useCallback } from 'react';
@@ -25,6 +25,12 @@ import { useMutation } from '@apollo/client/react';
 import { YesNoDialog } from '../../../components/dialogs/yes-no-dialog';
 import { MD } from '../../../components/md';
 import { ButtonRow } from '../../../components/button-row';
+
+const feeSourceLabels: Record<EventFeeSource, string> = {
+  event: 'vlastné',
+  program: 'z programu',
+  none: 'žiadne',
+};
 
 interface PanelEventDetailsProps {
   event: EventFragmentFragment;
@@ -95,7 +101,7 @@ export function PanelEventDetails(props: PanelEventDetailsProps) {
           </LabelValue>
           {(isAdmin() || isEventManager(event.id)) && (
             <LabelValue label="Poplatky turnaja">
-              {event?.ownFeesAllowed ? 'áno' : 'nie'}
+              {feeSourceLabels[getEventFeeSource(event)]}
             </LabelValue>
           )}
           <LabelValue label="Podmienky">

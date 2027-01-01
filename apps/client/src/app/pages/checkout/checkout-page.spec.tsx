@@ -38,12 +38,16 @@ const event = {
   invoiceItems: [],
 };
 
-const renderCheckout = (search: string, errors: { code: string }[] | null = null) => {
+const renderCheckout = (
+  search: string,
+  errors: { code: string }[] | null = null,
+  eventOverrides: object = {},
+) => {
   const api = createMockApi({
     getTeam: () => ({ getTeam: team }),
     getProgram: () => ({ getProgram: program }),
     getPrograms: () => ({ getPrograms: [program] }),
-    getEvent: () => ({ getEvent: event }),
+    getEvent: () => ({ getEvent: { ...event, ...eventOverrides } }),
     getEvents: () => ({ getEvents: [event] }),
     updateTeam: () => ({ updateTeam: { team } }),
     createProgramRegistration: () => ({ createProgramRegistration: { errors } }),
@@ -64,13 +68,16 @@ const next = async (stepText: string | RegExp) => {
 };
 
 /** Kroky spoločné pre program aj turnaj: adresy, kontrola a súhlas s podmienkami. */
-const finishCheckout = async () => {
+const finishCheckout = async (feeText?: string) => {
   await next('Zadajte fakturačnú adresu.');
   await screen.findByText(/Zadajte dodaciu adresu/);
   fireEvent.click(screen.getByLabelText('Použiť fakturačné údaje'));
   await next(/Zadajte dodaciu adresu/);
 
   await screen.findByText('Skontrolujte zadané údaje.');
+  if (feeText) {
+    expect(screen.getAllByText(feeText).length).toBeGreaterThan(0);
+  }
   const register = () => screen.getByRole('button', { name: 'Registrovať' });
   expect(register()).toHaveProperty('disabled', true);
   fireEvent.click(screen.getByLabelText('Akceptujem podmienky programu'));
@@ -108,17 +115,65 @@ describe('CheckoutPage', () => {
     ]);
   });
 
-  it('s programom v adrese zaregistruje tím na vybraný turnaj', async () => {
-    const { api } = renderCheckout('?teamId=t1&programId=p1');
+  const fee = (id: string, text: string) => ({
+    id,
+    lineNo: 1,
+    text,
+    quantity: 1,
+    unitPrice: 50,
+    public: true,
+  });
+  const programWithFee = { ...program, invoiceItems: [fee('i1', 'Poplatok programu')] };
 
+  const selectEvent = async () => {
     await next(/Začínate registráciu tímu/);
-    await next(/Potvrďte vaše kontaktné údaje/);
     fireEvent.click(await screen.findByText('Turnaj Košice'));
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Pokračovať' })).toHaveProperty('disabled', false),
     );
     fireEvent.click(screen.getByRole('button', { name: 'Pokračovať' }));
-    await finishCheckout();
+  };
+
+  it.each([
+    ['bez nastavenia', {}],
+    ['s povolenými vlastnými poplatkami, ale bez položiek', { ownFeesAllowed: true }],
+  ])('turnaj bez poplatkov (%s) nepýta fakturačné údaje (#339)', async (_name, overrides) => {
+    const { api } = renderCheckout('?teamId=t1&programId=p1', null, {
+      program: programWithFee,
+      ...overrides,
+    });
+    await selectEvent();
+
+    await screen.findByText('Skontrolujte zadané údaje.');
+    expect(screen.queryByText('Poplatok programu')).toBeNull();
+    expect(screen.queryByText('Poplatky')).toBeNull();
+    expect(screen.queryByText('Fakturačná adresa')).toBeNull();
+    expect(screen.queryByText('Dodacia adresa')).toBeNull();
+    fireEvent.click(screen.getByLabelText('Akceptujem podmienky programu'));
+    fireEvent.click(screen.getByRole('button', { name: 'Registrovať' }));
+
+    expect(await screen.findByText(/bola úspešne zaevidovaná/)).toBeTruthy();
+    expect(api.callsOf('updateTeam')).toHaveLength(0);
+    expect(api.callsOf('createEventRegistration')).toEqual([
+      { teamId: 't1', eventId: 'e1', input: { type: 'NORMAL' } },
+    ]);
+  });
+
+  it.each([
+    [
+      'vlastnými poplatkami',
+      { ownFeesAllowed: true, invoiceItems: [fee('i2', 'Poplatok turnaja')] },
+      'Poplatok turnaja',
+    ],
+    ['poplatkami z programu', { inheritProgramFees: true }, 'Poplatok programu'],
+  ])('turnaj s %s vyžaduje fakturačné údaje (#339)', async (_name, overrides, feeText) => {
+    const { api } = renderCheckout('?teamId=t1&programId=p1', null, {
+      program: programWithFee,
+      ...overrides,
+    });
+    await selectEvent();
+    await next(/Potvrďte vaše kontaktné údaje/);
+    await finishCheckout(feeText);
 
     expect(await screen.findByText(/bola úspešne zaevidovaná/)).toBeTruthy();
     expect(api.callsOf('createProgramRegistration')).toHaveLength(0);

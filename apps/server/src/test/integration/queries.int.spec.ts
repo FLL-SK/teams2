@@ -104,7 +104,7 @@ describe('GraphQL dotazy (admin)', () => {
       event: { name: 'Event1' },
       type: 'CLASS_PACK',
     });
-    // Event1 nemá vlastné položky – použijú sa položky programu
+    // Event1 preberá poplatky z programu (inheritProgramFees, #339)
     expect(d.getRegistration?.invoiceItems.map((i) => i.text).sort()).toEqual(['Item1', 'Item2']);
   });
 

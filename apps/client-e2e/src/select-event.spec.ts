@@ -76,6 +76,7 @@ const event = (id: string, name: string, date: string) => ({
   conditions: null,
   registrationsCount: 0,
   ownFeesAllowed: false,
+  inheritProgramFees: false,
   program,
 });
 
@@ -161,6 +162,9 @@ async function openEventSelection(
       getUser: () => ({ getUser: user }),
       getTeam: () => ({ getTeam: team }),
       getProgram: () => ({ getProgram: program }),
+      getEvent: () => ({
+        getEvent: { ...otherEvent, managers: [], invoiceItems: [], invitedTeams: [] },
+      }),
       getEvents: () => ({ getEvents: [registeredEvent, otherEvent] }),
     },
   });
@@ -168,17 +172,17 @@ async function openEventSelection(
   await page.goto(`/register-event?teamId=${TEAM_ID}&programId=${PROGRAM_ID}`);
   await expect(page.getByText('vyberiete turnaj')).toBeVisible();
   await page.getByRole('button', { name: 'Pokračovať' }).click();
-  await expect(page.getByText('Potvrďte vaše kontaktné údaje.')).toBeVisible();
-  await page.getByRole('button', { name: 'Pokračovať' }).click();
   await expect(page.getByText('Vyberte turnaj na ktorý sa chcete registrovať:')).toBeVisible();
   await expect(page.getByText(otherEvent.name)).toBeVisible();
 }
 
-/** vyberie druhý turnaj a pokračuje na fakturačnú adresu */
+/** vyberie druhý turnaj (bez poplatkov) a pokračuje rovno na kontrolu údajov (#339) */
 async function selectOtherEvent(page: Page) {
   await page.getByText(otherEvent.name).click();
   await page.getByRole('button', { name: 'Pokračovať' }).click();
   await expect(page.getByText('Vyberte turnaj na ktorý sa chcete registrovať:')).toHaveCount(0);
+  await expect(page.getByText('Skontrolujte zadané údaje.')).toBeVisible();
+  await expect(page.getByText('Fakturačná adresa')).toHaveCount(0);
 }
 
 test.describe('výber turnaja – jeden neodohraný turnaj v programe #241', () => {

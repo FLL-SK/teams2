@@ -29,6 +29,7 @@ interface FormFields {
   registrationEnd?: string; // UTC ISO date
   conditions?: string;
   ownFeesAllowed?: boolean;
+  inheritProgramFees?: boolean;
   invitationOnly?: boolean;
   maxTeams: number;
 }
@@ -44,6 +45,7 @@ export function EditEventDialog(props: EditEventDialogProps) {
     registrationEnd: toZonedDateString(event?.registrationEnd),
     conditions: event?.conditions ?? '',
     ownFeesAllowed: event?.ownFeesAllowed ?? false,
+    inheritProgramFees: event?.inheritProgramFees ?? false,
     invitationOnly: event?.invitationOnly ?? false,
     maxTeams: event?.maxTeams ?? 0,
   });
@@ -59,6 +61,8 @@ export function EditEventDialog(props: EditEventDialogProps) {
       date: toUtcDateString(value.date),
       registrationEnd: toUtcDateString(value.registrationEnd),
       maxTeams: Number(value.maxTeams),
+      // turnaj s vlastnými poplatkami poplatky programu nepreberá (#339)
+      inheritProgramFees: !value.ownFeesAllowed && !!value.inheritProgramFees,
     });
     onClose();
   };
@@ -96,6 +100,13 @@ export function EditEventDialog(props: EditEventDialogProps) {
           </FormField>
           {(isAdmin() || isProgramManager(event?.programId)) && (
             <CheckBox name="ownFeesAllowed" label="Povoliť poplatky turnaja" />
+          )}
+          {(isAdmin() || isProgramManager(event?.programId)) && (
+            <CheckBox
+              name="inheritProgramFees"
+              label="Preberať poplatky z programu"
+              disabled={!!formValues.ownFeesAllowed}
+            />
           )}
           {(isAdmin() || isProgramManager(event?.programId)) && (
             <CheckBox name="invitationOnly" label="Turnaj iba pre pozvané tímy" />

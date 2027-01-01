@@ -10,6 +10,7 @@ import {
   userRepository,
   UserData,
 } from '../../models';
+import { findEventFees } from '../../domains/event-fees';
 import { addDays } from 'date-fns';
 import { logger } from '@teams2/logger';
 import { admin_username } from './seed-test-users';
@@ -156,10 +157,7 @@ export async function seedTestRegistrations() {
     };
     const r = await registrationRepository.create(et);
 
-    let invoiceItems = await invoiceItemRepository.find({ eventId: e._id }).exec();
-    if (invoiceItems.length === 0) {
-      invoiceItems = await invoiceItemRepository.find({ programId: e.programId }).exec();
-    }
+    const invoiceItems = await findEventFees(e);
     for (const ii of invoiceItems) {
       const iit: NewRecord<InvoiceItemData> = {
         registrationId: r._id,

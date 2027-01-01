@@ -26,6 +26,7 @@ import {
   emailTeamUnregisteredFromProgram,
 } from '../utils/emails';
 import { QueryFilter } from 'mongoose';
+import { findEventFees } from './event-fees';
 import {
   checkEventRegistration,
   checkOtherEventRegistrations,
@@ -216,16 +217,19 @@ export async function registerTeamToProgram(
   return { registration: RegistrationMapper.toRegistration(registration) };
 }
 
-async function copyInvoiceItemsToRegistration(reg: RegistrationData) {
-  const q: Partial<InvoiceItemData> = {};
-  if (reg.eventId) {
-    q.eventId = reg.eventId;
+/** poplatky, ktoré platia pre registráciu na turnaj alebo do programu */
+async function findRegistrationFees(
+  reg: Pick<RegistrationData, 'eventId' | 'programId'>,
+): Promise<InvoiceItemData[]> {
+  if (!reg.eventId) {
+    return invoiceItemRepository.find({ programId: reg.programId }).lean().exec();
   }
-  if (reg.programId) {
-    q.programId = reg.programId;
-  }
+  const event = await eventRepository.findById(reg.eventId).lean().exec();
+  return event ? findEventFees(event) : [];
+}
 
-  const items = await invoiceItemRepository.find(q).lean().exec();
+async function copyInvoiceItemsToRegistration(reg: RegistrationData) {
+  const items = await findRegistrationFees(reg);
 
   for (const item of items) {
     const ri: NewRecord<InvoiceItemData> = {
@@ -265,6 +269,15 @@ function getTeamAddresses(team: TeamData): Pick<RegistrationData, 'billTo' | 'sh
     throw new DomainError('team_addresses_missing');
   }
   return { billTo: team.billTo, shipTo: team.shipTo };
+}
+
+/**
+ * Adresy registrácie na turnaj bez poplatkov (#339) – fakturačné údaje sa pri nej nevyžadujú.
+ * Registrácia ich však musí mať (predvyplnenie objednávky jedla), preto chýbajúce doplní adresa tímu.
+ */
+function getTeamAddressesOrDefault(team: TeamData): Pick<RegistrationData, 'billTo' | 'shipTo'> {
+  const billTo = team.billTo ?? team.address;
+  return { billTo, shipTo: team.shipTo ?? billTo };
 }
 
 export async function createEventRegistration(
@@ -308,13 +321,15 @@ export async function createEventRegistration(
     throw new DomainError('team_not_found');
   }
 
+  const hasFees = (await findEventFees(event)).length > 0;
+
   const newReg: NewRecord<RegistrationData> = {
     programId: event.programId,
     eventId,
     teamId,
     createdOn: new Date(),
     createdBy: ctx.user._id,
-    ...getTeamAddresses(team),
+    ...(hasFees ? getTeamAddresses(team) : getTeamAddressesOrDefault(team)),
     type: input.type ?? 'NORMAL',
     teamsImpacted: 0,
     setCount: 0,

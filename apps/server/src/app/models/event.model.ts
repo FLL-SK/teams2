@@ -10,6 +10,8 @@ export interface EventData {
   programId: ObjectId;
   conditions?: string | null;
   ownFeesAllowed?: boolean | null;
+  /** preberať poplatky z programu – iba ak turnaj nemá povolené vlastné (#339) */
+  inheritProgramFees?: boolean | null;
   maxTeams?: number | null;
 
   invitationOnly?: boolean | null;
@@ -60,6 +62,7 @@ const schema = new Schema<EventData, EventModel>(
     programId: { type: Types.ObjectId, ref: 'Program', required: true },
     conditions: { type: Types.String },
     ownFeesAllowed: { type: Types.Boolean },
+    inheritProgramFees: { type: Types.Boolean },
     maxTeams: { type: Types.Number },
 
     invitationOnly: { type: Types.Boolean },

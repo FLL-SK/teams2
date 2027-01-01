@@ -16,6 +16,7 @@ function toEvent(event: EventData | null | undefined): Event | null {
     programId: event.programId,
     conditions: event.conditions,
     ownFeesAllowed: event.ownFeesAllowed,
+    inheritProgramFees: event.inheritProgramFees,
     maxTeams: event.maxTeams,
 
     date: event.date,

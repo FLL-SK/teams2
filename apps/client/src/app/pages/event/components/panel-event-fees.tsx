@@ -19,6 +19,8 @@ import {
   UpdateInvoiceItemMutationVariables,
 } from '../../../_generated/graphql';
 import { useMutation } from '@apollo/client/react';
+import { getEventFeeSource } from '@teams2/common';
+import { getEventFees } from '../../../utils/get-event-fees';
 
 interface PanelEventFeesProps {
   event: EventFragmentFragment;
@@ -56,42 +58,33 @@ export function PanelEventFees(props: PanelEventFeesProps) {
     onError: (e) => notify.error('Nepodarilo sa vymazať položku faktúry.', e.message),
   });
 
-  const eventInvoiceItems: InvoiceItemFragmentFragment[] = useMemo(() => {
+  const fees: InvoiceItemFragmentFragment[] = useMemo(() => {
     if (!event) return [];
-    if (publicOnly) {
-      return event.invoiceItems.filter((i) => i.public);
-    } else {
-      return event.invoiceItems;
-    }
-  }, [event, publicOnly]);
-
-  const programInvoiceItems: InvoiceItemFragmentFragment[] = useMemo(() => {
-    if (!event) return [];
-    if (publicOnly) {
-      return event.program.invoiceItems.filter((i) => i.public);
-    } else {
-      return event.program.invoiceItems;
-    }
+    const items = getEventFees(event);
+    return publicOnly ? items.filter((i) => i.public) : items;
   }, [event, publicOnly]);
 
   if (!event) {
     return null;
   }
 
+  const feeSource = getEventFeeSource(event);
+
   return (
     <Panel title="Poplatky" gap="medium">
-      {eventInvoiceItems.length === 0 && (
-        <>
-          <Text>Tento turnaj preberá poplatky z programu v rámci ktorého je organizovaný.</Text>
-          <InvoiceItemList items={programInvoiceItems} editable={false} />
-        </>
+      {feeSource === 'program' && (
+        <Text>Tento turnaj preberá poplatky z programu v rámci ktorého je organizovaný.</Text>
       )}
-      {eventInvoiceItems.length > 0 && (
+      {feeSource !== 'program' && fees.length === 0 && (
+        <Text>Tento turnaj nemá vlastné poplatky.</Text>
+      )}
+      {fees.length > 0 && (
         <InvoiceItemList
-          items={eventInvoiceItems}
+          items={fees}
           onRemove={(i) => deleteInvoiceItem({ variables: { id: i.id } })}
           onClick={(item) => setInvoiceItemEdit(item)}
-          editable={canEdit}
+          // poplatky programu sa upravujú v programe
+          editable={canEdit && feeSource === 'event'}
         />
       )}
       <Box direction="row">
