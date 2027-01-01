@@ -29,6 +29,7 @@ export const seedTestEventData: TestSeedData[] = [
     managers: ['devtest+eventmgr1@fll.sk', 'devtest+eventmgr2@fll.sk'],
     program: 'Program1',
     dateOffset: 10,
+    inheritProgramFees: true,
     invoiceItems: [],
     conditions: '*Event1 Program1 conditions*\n1. condition 1\n2. condtion 2\n3. condition 3',
     foodTypes: [
@@ -55,6 +56,7 @@ export const seedTestEventData: TestSeedData[] = [
     teams: ['Team3'],
     managers: ['devtest+progmgr1@fll.sk'],
     program: 'Program1',
+    ownFeesAllowed: true,
     invoiceItems: [{ lineNo: 1, text: 'Item99', unitPrice: 99, quantity: 1 }],
     foodTypes: [
       { n: 'Food5', up: 5 },
@@ -78,6 +80,8 @@ export async function seedTestEvents() {
       name: d.name,
       managersIds: d.managersIds,
       programId: p._id,
+      ownFeesAllowed: d.ownFeesAllowed,
+      inheritProgramFees: d.inheritProgramFees,
       conditions: d.conditions,
       foodTypes: d.foodTypes.map((f) => ({ _id: new ObjectId(), ...f })),
     };

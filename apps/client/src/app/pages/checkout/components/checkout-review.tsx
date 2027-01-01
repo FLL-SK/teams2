@@ -17,10 +17,13 @@ import { InvoiceItemList } from '../../../components/invoice-item-list';
 import { LabelValueGroup } from '../../../components/label-value-group';
 import { MD } from '../../../components/md';
 import { ButtonRow } from '../../../components/button-row';
+import { getEventFees } from '../../../utils/get-event-fees';
 
 interface CheckoutReviewProps {
   team: TeamFragmentFragment;
   details: CheckoutDetails;
+  /** registrácia na turnaj bez poplatkov nemá poplatky ani adresy (#339) */
+  billingRequired: boolean;
   nextStep: () => void;
   prevStep: () => void;
   cancel: () => void;
@@ -29,7 +32,7 @@ interface CheckoutReviewProps {
 const labelWidth = '180px';
 
 export function CheckoutReview(props: CheckoutReviewProps) {
-  const { team, details, nextStep, prevStep, cancel } = props;
+  const { team, details, billingRequired, nextStep, prevStep, cancel } = props;
 
   const [fetchProgram, { data: programData, loading: programLoading }] = useLazyQuery<
     GetProgramQuery,
@@ -63,10 +66,7 @@ export function CheckoutReview(props: CheckoutReviewProps) {
   const event = eventData?.getEvent;
 
   const items = React.useMemo(() => {
-    const i =
-      ((event?.ownFeesAllowed ?? false) && (event?.invoiceItems?.length ?? 0) > 0
-        ? event?.invoiceItems
-        : program?.invoiceItems) ?? [];
+    const i = event ? getEventFees(event) : (program?.invoiceItems ?? []);
     return i.filter((i) => i.public);
   }, [event, program]);
 
@@ -103,58 +103,62 @@ export function CheckoutReview(props: CheckoutReviewProps) {
         </LabelValueGroup>
       </Panel>
 
-      <Panel title="Poplatky" gap="small">
-        <InvoiceItemList items={items} />
-        <Box>
-          <Text>
-            Zobrazené sú vybrané štandardné jednotkové poplatky, cena Vašej registrácie sa určí na
-            základe zvoleného počtu tímov, detí, súprav, ako aj pridelených grantov a bude uvedená
-            na faktúre.
-          </Text>
-        </Box>
-      </Panel>
+      {billingRequired && (
+        <>
+          <Panel title="Poplatky" gap="small">
+            <InvoiceItemList items={items} />
+            <Box>
+              <Text>
+                Zobrazené sú vybrané štandardné jednotkové poplatky, cena Vašej registrácie sa určí
+                na základe zvoleného počtu tímov, detí, súprav, ako aj pridelených grantov a bude
+                uvedená na faktúre.
+              </Text>
+            </Box>
+          </Panel>
 
-      <Panel title="Fakturačná adresa" gap="small">
-        {billTo && (
-          <Box gap="small">
-            <LabelValueGroup labelWidth={labelWidth} direction="row" gap="small">
-              <LabelValue label="Názov/meno" value={billTo.name} />
-              <LabelValue label="Adresa" value={billTo.street} />
-              <LabelValue label="Mesto" value={billTo.city} />
-              <LabelValue label="PSČ" value={billTo.zip} />
-              <LabelValue label="Krajina" value={billTo.countryCode} />
+          <Panel title="Fakturačná adresa" gap="small">
+            {billTo && (
+              <Box gap="small">
+                <LabelValueGroup labelWidth={labelWidth} direction="row" gap="small">
+                  <LabelValue label="Názov/meno" value={billTo.name} />
+                  <LabelValue label="Adresa" value={billTo.street} />
+                  <LabelValue label="Mesto" value={billTo.city} />
+                  <LabelValue label="PSČ" value={billTo.zip} />
+                  <LabelValue label="Krajina" value={billTo.countryCode} />
 
-              <LabelValue label="IČO" value={billTo.companyNumber} />
-              <LabelValue label="DIČ" value={billTo.taxNumber} />
-              <LabelValue label="IČ-DPH" value={billTo.vatNumber} />
+                  <LabelValue label="IČO" value={billTo.companyNumber} />
+                  <LabelValue label="DIČ" value={billTo.taxNumber} />
+                  <LabelValue label="IČ-DPH" value={billTo.vatNumber} />
 
-              <LabelValue label="Kontaktná osoba" value={details.billToContact?.name} />
-              <LabelValue label="Telefón" value={details.billToContact?.phone} />
-              <LabelValue label="Email" value={details.billToContact?.email} />
-            </LabelValueGroup>
-          </Box>
-        )}
-      </Panel>
+                  <LabelValue label="Kontaktná osoba" value={details.billToContact?.name} />
+                  <LabelValue label="Telefón" value={details.billToContact?.phone} />
+                  <LabelValue label="Email" value={details.billToContact?.email} />
+                </LabelValueGroup>
+              </Box>
+            )}
+          </Panel>
 
-      <Panel title="Dodacia adresa" gap="small">
-        {details.useBillTo ? (
-          <Text>Použijú sa fakturačné údaje</Text>
-        ) : shipTo ? (
-          <Box gap="small">
-            <LabelValueGroup labelWidth={labelWidth} direction="row" gap="small">
-              <LabelValue label="Názov/meno" value={shipTo.name} />
-              <LabelValue label="Adresa" value={shipTo.street} />
-              <LabelValue label="Mesto" value={shipTo.city} />
-              <LabelValue label="PSČ" value={shipTo.zip} />
-              <LabelValue label="Krajina" value={shipTo.countryCode} />
+          <Panel title="Dodacia adresa" gap="small">
+            {details.useBillTo ? (
+              <Text>Použijú sa fakturačné údaje</Text>
+            ) : shipTo ? (
+              <Box gap="small">
+                <LabelValueGroup labelWidth={labelWidth} direction="row" gap="small">
+                  <LabelValue label="Názov/meno" value={shipTo.name} />
+                  <LabelValue label="Adresa" value={shipTo.street} />
+                  <LabelValue label="Mesto" value={shipTo.city} />
+                  <LabelValue label="PSČ" value={shipTo.zip} />
+                  <LabelValue label="Krajina" value={shipTo.countryCode} />
 
-              <LabelValue label="Kontaktná osoba" value={shipTo.contactName} />
-              <LabelValue label="Telefón" value={shipTo.phone} />
-              <LabelValue label="Email" value={shipTo.email} />
-            </LabelValueGroup>
-          </Box>
-        ) : null}
-      </Panel>
+                  <LabelValue label="Kontaktná osoba" value={shipTo.contactName} />
+                  <LabelValue label="Telefón" value={shipTo.phone} />
+                  <LabelValue label="Email" value={shipTo.email} />
+                </LabelValueGroup>
+              </Box>
+            ) : null}
+          </Panel>
+        </>
+      )}
 
       <Panel title="Podmienky" gap="small">
         <LabelValue label="Podmienky programu" labelWidth={labelWidth}>

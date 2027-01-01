@@ -16,6 +16,9 @@ import {
   CreateProgramRegistrationDocument,
   CreateProgramRegistrationMutation,
   CreateProgramRegistrationMutationVariables,
+  GetEventDocument,
+  GetEventQuery,
+  GetEventQueryVariables,
   GetProgramDocument,
   GetProgramQuery,
   GetProgramQueryVariables,
@@ -39,6 +42,7 @@ import { CheckoutError } from './components/checkout-error';
 import { useNotification } from '../../components/notifications/notification-provider';
 import { CheckoutConfirmBillToContact } from './components/checkout-confirm-billto-contact';
 import { formatFullName } from '../../utils/format-fullname';
+import { getEventFees } from '../../utils/get-event-fees';
 import { handleMutationErrors, MutationData } from '../../utils/handle_mutation_error';
 import { CheckoutSelectType } from './components/checkout-select-type';
 
@@ -67,6 +71,13 @@ export function CheckoutPage() {
     type: 'NORMAL',
   });
   const [isRegisteringForEvent, setIsRegisteringForEvent] = useState<boolean>(false);
+  const [eventHasFees, setEventHasFees] = useState<boolean>(false);
+  // turnaj bez poplatkov nepotrebuje fakturačné údaje ani adresy (#339)
+  const billingRequired = !isRegisteringForEvent || eventHasFees;
+
+  const [fetchEvent] = useLazyQuery<GetEventQuery, GetEventQueryVariables>(GetEventDocument, {
+    fetchPolicy: 'network-only',
+  });
 
   const [fetchProgram] = useLazyQuery<GetProgramQuery, GetProgramQueryVariables>(
     GetProgramDocument,
@@ -132,25 +143,40 @@ export function CheckoutPage() {
 
   const cancel = useCallback(() => navigate(appPath.team(teamId)), [navigate, teamId]);
 
+  /** po výbere turnaja – podľa jeho poplatkov pokračuje fakturačnými údajmi alebo kontrolou */
+  const confirmEvent = useCallback(
+    async (eventId: string) => {
+      const { data, error } = await fetchEvent({ variables: { id: eventId } });
+      if (!data?.getEvent) {
+        notify.error('Nepodarilo sa načítať turnaj.', error?.message);
+        return;
+      }
+      const hasFees = getEventFees(data.getEvent).length > 0;
+      setEventHasFees(hasFees);
+      setStep(hasFees ? 'confirm-billto-contact' : 'review');
+    },
+    [fetchEvent, notify],
+  );
+
   const doCheckout = useCallback(
     async (data: CheckoutDetails) => {
       if (!teamId) {
         notify.error('Tím nie je špecifikovaný.');
         return;
       }
-      if (!data.billTo) {
+      if (billingRequired && !data.billTo) {
         notify.error('Fakturačná adresa nie je vyplnená.');
         return;
       }
-      if (!data.shipTo) {
+      if (billingRequired && !data.shipTo) {
         notify.error('Doručovacia adresa nie je vyplnená.');
         return;
       }
-      const input: RegistrationInput = {
-        type: data.type,
-        billTo: data.billTo,
-        shipTo: data.shipTo,
-      };
+      const input: RegistrationInput = { type: data.type };
+      if (billingRequired) {
+        input.billTo = data.billTo;
+        input.shipTo = data.shipTo;
+      }
       if (input.type === 'CLASS_PACK') {
         input.impactedTeamCount = Number(data.teamsImpacted);
         input.impactedChildrenCount = Number(data.childrenImpacted);
@@ -188,7 +214,14 @@ export function CheckoutPage() {
 
       setStep('success');
     },
-    [notify, registerTeam4Event, registerTeam4Program, teamId, isRegisteringForEvent],
+    [
+      notify,
+      registerTeam4Event,
+      registerTeam4Program,
+      teamId,
+      isRegisteringForEvent,
+      billingRequired,
+    ],
   );
 
   if (!canShop) {
@@ -209,7 +242,9 @@ export function CheckoutPage() {
             <CheckoutIntro
               team={team}
               regType={isRegisteringForEvent ? 'EVENT' : 'PROGRAM'}
-              nextStep={() => setStep('confirm-billto-contact')}
+              nextStep={() =>
+                setStep(isRegisteringForEvent ? 'select-item' : 'confirm-billto-contact')
+              }
               prevStep={cancel}
             />
           )}
@@ -223,10 +258,10 @@ export function CheckoutPage() {
               }}
               details={checkoutDetails}
               nextStep={(data) => {
-                setStep('select-item');
+                setStep(isRegisteringForEvent ? 'billto' : 'select-item');
                 setCheckoutDetails(data);
               }}
-              prevStep={() => setStep('intro')}
+              prevStep={() => setStep(isRegisteringForEvent ? 'select-item' : 'intro')}
               cancel={cancel}
             />
           )}
@@ -250,8 +285,12 @@ export function CheckoutPage() {
                 .map((r) => r.eventId ?? '')}
               teamRegistrations={team.registrations}
               onSubmit={(e) => setCheckoutDetails({ ...checkoutDetails, event: e })}
-              nextStep={() => setStep('billto')}
-              prevStep={() => setStep('confirm-billto-contact')}
+              nextStep={() => {
+                if (checkoutDetails.event) {
+                  void confirmEvent(checkoutDetails.event.id);
+                }
+              }}
+              prevStep={() => setStep('intro')}
               cancel={cancel}
             />
           )}
@@ -279,7 +318,9 @@ export function CheckoutPage() {
                 setCheckoutDetails({ ...checkoutDetails, billTo: aa });
               }}
               nextStep={() => setStep('shipto')}
-              prevStep={() => setStep(isRegisteringForEvent ? 'select-item' : 'select-type')}
+              prevStep={() =>
+                setStep(isRegisteringForEvent ? 'confirm-billto-contact' : 'select-type')
+              }
               cancel={cancel}
             />
           )}
@@ -310,7 +351,8 @@ export function CheckoutPage() {
             <CheckoutReview
               team={team}
               details={checkoutDetails}
-              prevStep={() => setStep('shipto')}
+              billingRequired={billingRequired}
+              prevStep={() => setStep(billingRequired ? 'shipto' : 'select-item')}
               nextStep={() => doCheckout(checkoutDetails)}
               cancel={cancel}
             />

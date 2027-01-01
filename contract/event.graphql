@@ -7,6 +7,7 @@ type Event implements INode {
   registrationEnd: DateTime
   conditions: String
   ownFeesAllowed: Boolean
+  inheritProgramFees: Boolean
   maxTeams: Int
 
   invitationOnly: Boolean
@@ -39,6 +40,7 @@ input CreateEventInput {
   registrationEnd: DateTime
   conditions: String
   ownFeesAllowed: Boolean
+  inheritProgramFees: Boolean
   invitationOnly: Boolean
   maxTeams: Int
 }
@@ -54,6 +56,7 @@ input UpdateEventInput {
   registrationEnd: DateTime
   conditions: String
   ownFeesAllowed: Boolean
+  inheritProgramFees: Boolean
   invitationOnly: Boolean
   maxTeams: Int
 }

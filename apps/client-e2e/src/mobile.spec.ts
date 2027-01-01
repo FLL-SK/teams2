@@ -164,6 +164,7 @@ const event = {
   conditions: null,
   registrationsCount: 3,
   ownFeesAllowed: false,
+  inheritProgramFees: true,
   program,
   managers: [],
   invoiceItems: [],
