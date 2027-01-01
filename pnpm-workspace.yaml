@@ -25,3 +25,8 @@ minimumReleaseAgeExclude:
   - '@vitest/spy@5.1.2'
   - grommet@2.59.0
   - vitest@5.1.2
+
+overrides:
+  # graphql-config 6.0.0 vyžaduje minimatch ^10, kde zraniteľnosti nie sú opravené (#343);
+  # odstrániť, keď graphql-config prejde na minimatch 11
+  'graphql-config>minimatch': ^11.0.25
