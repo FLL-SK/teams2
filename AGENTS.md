@@ -45,7 +45,7 @@ Repozitár: <https://github.com/FLL-SK/teams2>, hlavná vetva `main`.
 
 - **Monorepo bez build systému** – jeden spoločný `package.json`, balíčkovač **pnpm 12** (`pnpm-workspace.yaml` obsahuje iba nastavenia, napr. `allowBuilds`), **Node.js 26 LTS** (`.nvmrc`), **TypeScript 6.0**.
   - Node 26 už neobsahuje corepack – pnpm nainštaluj cez `npm i -g pnpm@<verzia z packageManager>` (alebo `fnm`/`volta`).
-- **Server** (`apps/server`): Express 5, Apollo Server 5 (GraphQL, `graphql` 16), Mongoose 9 / MongoDB driver 7 (produkcia: MongoDB 8.0), Passport (JWT + local), DataLoader, AWS SDK (S3, SES). Build cez esbuild (`scripts/build-server.mjs`), vývoj cez `tsx watch`.
+- **Server** (`apps/server`): Express 5, Apollo Server 6 (iba ESM; GraphQL, `graphql` 17), Mongoose 9 / MongoDB driver 7 (produkcia: MongoDB 8.0), Passport (JWT + local), DataLoader, AWS SDK (S3, SES). Build cez esbuild (`scripts/build-server.mjs`), vývoj cez `tsx watch`.
 - **Klient** (`apps/client`): React 19, Vite 8, Grommet (UI komponenty), styled-components 6, Apollo Client 4, React Router 8 (balík `react-router`), react-virtualized 10 + react-virtualized-auto-sizer, react-colorful, markdown-to-jsx, xlsx.
 - **Knižnice** (`libs/*`, aliasy v `tsconfig.base.json`):
   - `@teams2/auth-node` – autentifikácia na serveri (passport, JWT, auth router),
